@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BaitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/bait_data.gd" id="1_yndlq"]
+
+[resource]
+script = ExtResource("1_yndlq")
+id = "shrimp"
+display_name = "새우 미끼"
+description = "큰 물고기가 좋아한다. (파워↑)"
+price = 90
+power_bonus = 0.3
+bite_bonus = 0.05

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fish_data.gd" id="1_rlbht"]
+
+[resource]
+script = ExtResource("1_rlbht")
+id = "moon_trout"
+display_name = "달빛송어"
+description = "보름달이 비치는 밤에만 모습을 드러낸다."
+rarity = 3
+min_length = 40.0
+max_length = 90.0
+weight_coef = 11.0
+base_price = 3500
+time_of_day = 2
+strength = 0.7
+stamina = 0.75
+pattern = 2
+color = Color(0.75, 0.85, 1, 1)

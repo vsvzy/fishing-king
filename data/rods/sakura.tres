@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="RodData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/rod_data.gd" id="1_b15ei"]
+
+[resource]
+script = ExtResource("1_b15ei")
+id = "sakura"
+display_name = "벚꽃 카본 낚싯대"
+description = "카본대와 성능은 같지만 봄 감성이 가득한 스킨."
+tier = 1
+price = 1200
+luck = 0.2
+power = 0.3
+line_strength = 0.3
+reel_speed = 0.2
+bite_speed = 0.1
+rod_color = Color(1, 0.75, 0.82, 1)
+accent_color = Color(1, 1, 1, 1)

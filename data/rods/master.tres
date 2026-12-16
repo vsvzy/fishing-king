@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="RodData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/rod_data.gd" id="1_4he71"]
+
+[resource]
+script = ExtResource("1_4he71")
+id = "master"
+display_name = "도감 마스터 낚싯대"
+description = "모든 물고기를 기록한 자에게만 주어지는 낚싯대."
+tier = 5
+price = -1
+luck = 1.6
+power = 1.8
+line_strength = 1.8
+reel_speed = 1.0
+bite_speed = 0.6
+night_bonus = 0.3
+rod_color = Color(0.95, 0.95, 1, 1)
+accent_color = Color(0.4, 0.9, 1, 1)
+glow = true

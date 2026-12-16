@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fish_data.gd" id="1_e2w82"]
+
+[resource]
+script = ExtResource("1_e2w82")
+id = "bass"
+display_name = "배스"
+description = "공격적인 포식자. 비 오는 날 활발하다."
+rarity = 1
+min_length = 25.0
+max_length = 60.0
+weight_coef = 13.0
+base_price = 110
+time_of_day = 1
+rain_bonus = 1.5
+strength = 0.5
+stamina = 0.45
+pattern = 1
+color = Color(0.35, 0.5, 0.25, 1)

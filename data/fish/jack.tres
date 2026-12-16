@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fish_data.gd" id="1_imoum"]
+
+[resource]
+script = ExtResource("1_imoum")
+id = "jack"
+display_name = "전갱이"
+description = "부두에서 흔히 잡힌다. 대형 어종의 생미끼로 좋다."
+min_length = 15.0
+max_length = 35.0
+base_price = 20
+strength = 0.15
+pattern = 2
+color = Color(0.6, 0.7, 0.7, 1)
+buyable = true

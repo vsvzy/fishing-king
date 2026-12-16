@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fish_data.gd" id="1_d1n24"]
+
+[resource]
+script = ExtResource("1_d1n24")
+id = "marlin"
+display_name = "청새치"
+description = "창 같은 주둥이를 가진 바다의 검객. 최고의 꾼만이 낚을 수 있다."
+rarity = 4
+min_length = 200.0
+max_length = 450.0
+weight_coef = 4.0
+base_price = 20000
+time_of_day = 1
+strength = 1.0
+stamina = 1.0
+pattern = 2
+color = Color(0.15, 0.3, 0.6, 1)

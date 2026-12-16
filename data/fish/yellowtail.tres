@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fish_data.gd" id="1_mkkj7"]
+
+[resource]
+script = ExtResource("1_mkkj7")
+id = "yellowtail"
+display_name = "방어"
+description = "겨울 바다의 별미. 엄청난 힘으로 줄을 끌고 간다."
+rarity = 2
+min_length = 60.0
+max_length = 120.0
+weight_coef = 11.0
+base_price = 800
+strength = 0.75
+stamina = 0.7
+pattern = 1
+color = Color(0.45, 0.55, 0.6, 1)

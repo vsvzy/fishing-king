@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BaitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/bait_data.gd" id="1_i0wes"]
+
+[resource]
+script = ExtResource("1_i0wes")
+id = "glow"
+display_name = "야광 미끼"
+description = "밤에 빛나서 희귀어를 유혹한다. (밤 행운↑↑)"
+price = 300
+pack_size = 5
+bite_bonus = 0.2
+night_luck_bonus = 0.7

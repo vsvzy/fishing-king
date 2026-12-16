@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fish_data.gd" id="1_mrlii"]
+
+[resource]
+script = ExtResource("1_mrlii")
+id = "piramy"
+display_name = "피라미"
+description = "맑은 물에 사는 작고 날쌘 물고기. 생미끼로 인기가 많다."
+min_length = 8.0
+max_length = 15.0
+weight_coef = 9.0
+base_price = 8
+strength = 0.05
+stamina = 0.1
+pattern = 2
+color = Color(0.75, 0.8, 0.85, 1)
+buyable = true

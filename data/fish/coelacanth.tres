@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fish_data.gd" id="1_5cov1"]
+
+[resource]
+script = ExtResource("1_5cov1")
+id = "coelacanth"
+display_name = "실러캔스"
+description = "살아있는 화석. 달빛 호수 깊은 곳에 산다는 소문이 있다."
+rarity = 4
+min_length = 120.0
+max_length = 200.0
+weight_coef = 9.0
+base_price = 30000
+time_of_day = 2
+strength = 0.9
+stamina = 0.95
+color = Color(0.25, 0.3, 0.45, 1)

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpotData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/spot_data.gd" id="1_xdef5"]
+
+[resource]
+script = ExtResource("1_xdef5")
+id = "night_lake"
+display_name = "달빛 호수"
+description = "영원히 밤인 신비한 호수. 전설의 물고기가 산다."
+sort_order = 3
+unlock_price = 25000
+fish_ids = PackedStringArray("lantern_goby", "crucian", "catfish", "snakehead", "eel", "moon_trout", "ghost_carp", "coelacanth")
+water_color = Color(0.14, 0.12, 0.33, 1)
+ground_color = Color(0.2, 0.24, 0.3, 1)
+foliage_color = Color(0.15, 0.2, 0.35, 1)
+always_night = true

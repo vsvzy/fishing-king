@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="RodData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/rod_data.gd" id="1_6skjt"]
+
+[resource]
+script = ExtResource("1_6skjt")
+id = "pro"
+display_name = "프로 낚싯대"
+description = "대회용으로 만들어진 고급 낚싯대."
+tier = 2
+price = 4000
+luck = 0.5
+power = 0.6
+line_strength = 0.6
+reel_speed = 0.4
+bite_speed = 0.25
+rod_color = Color(0.1, 0.25, 0.55, 1)
+accent_color = Color(0.85, 0.85, 0.9, 1)

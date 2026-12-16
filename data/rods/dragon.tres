@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="RodData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/rod_data.gd" id="1_0nf71"]
+
+[resource]
+script = ExtResource("1_0nf71")
+id = "dragon"
+display_name = "전설의 용골 낚싯대"
+description = "용의 뼈로 만들었다는 전설의 낚싯대."
+tier = 4
+price = 60000
+luck = 1.4
+power = 1.6
+line_strength = 1.6
+reel_speed = 0.9
+bite_speed = 0.5
+night_bonus = 0.2
+rod_color = Color(0.55, 0.08, 0.1, 1)
+accent_color = Color(1, 0.6, 0.1, 1)
+glow = true

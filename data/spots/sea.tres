@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpotData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/spot_data.gd" id="1_iylag"]
+
+[resource]
+script = ExtResource("1_iylag")
+id = "sea"
+display_name = "바다 부두"
+description = "거대한 바다 물고기를 노릴 수 있는 부두."
+sort_order = 2
+unlock_price = 6000
+fish_ids = PackedStringArray("jack", "mackerel", "rockfish", "flounder", "red_snapper", "yellowtail", "salmon", "tuna", "marlin")
+water_color = Color(0.08, 0.3, 0.5, 1)
+ground_color = Color(0.86, 0.79, 0.56, 1)
+foliage_color = Color(0.25, 0.55, 0.2, 1)
+beach = true

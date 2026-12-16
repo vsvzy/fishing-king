@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BaitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/bait_data.gd" id="1_kri8t"]
+
+[resource]
+script = ExtResource("1_kri8t")
+id = "golden_lure"
+display_name = "황금 루어"
+description = "번쩍이는 고급 루어. (행운↑ 파워↑)"
+price = 700
+pack_size = 5
+luck_bonus = 0.5
+power_bonus = 0.35
+bite_bonus = 0.15

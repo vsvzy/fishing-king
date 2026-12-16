@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpotData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/spot_data.gd" id="1_7nahv"]
+
+[resource]
+script = ExtResource("1_7nahv")
+id = "river"
+display_name = "계곡 강"
+description = "물살이 빠른 계곡. 날쌘 물고기가 많다."
+sort_order = 1
+unlock_price = 1500
+fish_ids = PackedStringArray("minnow", "piramy", "dark_chub", "kkeokji", "trout", "mandarin", "salmon", "catfish", "eel", "sturgeon")
+water_color = Color(0.2, 0.45, 0.5, 1)
+ground_color = Color(0.36, 0.44, 0.26, 1)
+foliage_color = Color(0.15, 0.38, 0.18, 1)
+flowing_water = true

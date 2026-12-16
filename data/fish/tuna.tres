@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fish_data.gd" id="1_oroof"]
+
+[resource]
+script = ExtResource("1_oroof")
+id = "tuna"
+display_name = "참다랑어"
+description = "바다의 탄환. 잡는 순간 전설이 된다."
+rarity = 3
+min_length = 120.0
+max_length = 300.0
+weight_coef = 13.0
+base_price = 8000
+time_of_day = 1
+strength = 0.95
+stamina = 0.95
+pattern = 1
+color = Color(0.15, 0.2, 0.4, 1)

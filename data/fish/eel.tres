@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fish_data.gd" id="1_06jgp"]
+
+[resource]
+script = ExtResource("1_06jgp")
+id = "eel"
+display_name = "뱀장어"
+description = "미끌미끌해서 놓치기 쉽다."
+rarity = 1
+min_length = 40.0
+max_length = 100.0
+weight_coef = 3.0
+base_price = 260
+time_of_day = 2
+rain_bonus = 1.5
+strength = 0.5
+stamina = 0.6
+pattern = 2
+color = Color(0.3, 0.3, 0.2, 1)

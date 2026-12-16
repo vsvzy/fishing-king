@@ -1,0 +1,75 @@
+extends SceneTree
+## 화면 확인용 스크린샷 (창 모드로 실행). 결과: 프로젝트/.shots/*.png
+## 실행: Godot_console.exe --path . --script res://tools/screenshots.gd
+
+var main: Node
+var out_dir: String
+
+
+func _init() -> void:
+	process_frame.connect(_run, CONNECT_ONE_SHOT)
+
+
+func _shot(file_name: String, wait: float = 0.4) -> void:
+	await create_timer(wait).timeout
+	await RenderingServer.frame_post_draw
+	var img := root.get_viewport().get_texture().get_image()
+	img.save_png(out_dir.path_join(file_name))
+	print("saved ", file_name)
+
+
+func _run() -> void:
+	out_dir = ProjectSettings.globalize_path("res://.shots")
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	var gs = root.get_node("GameState")
+	var save = root.get_node("SaveManager")
+	save.delete_save()
+	gs.hour = 10.0
+	main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	await create_timer(1.5).timeout
+	await _shot("1_spawn.png")
+
+	var player = main.player
+	var fishing = main.fishing
+	player.teleport(Vector3(0, 1.0, -10))
+	await create_timer(0.5).timeout
+	fishing.enter()
+	fishing.cast_power = 0.7
+	fishing._start_cast()
+	while fishing.state != 4:
+		await create_timer(0.05).timeout
+	await create_timer(0.8).timeout
+	await _shot("2_waiting.png")
+	# 물 튀김: 대물 몸부림(2.0)과 찌 퐁당(0.8)을 가까이에서
+	var splash_fx = load("res://scripts/fx/splash_fx.gd")
+	splash_fx.spawn(main.world, Vector3(-1.5, 0, -15), 2.0)
+	splash_fx.spawn(main.world, Vector3(2.5, 0, -14), 0.8)
+	await create_timer(0.05).timeout
+	await _shot("2b_splash.png", 0.12)
+	fishing.debug_force_bite()
+	await create_timer(0.1).timeout
+	fishing._hook()
+	await create_timer(1.2).timeout
+	await _shot("3_fight.png")
+	fishing.minigame.progress = 2.0
+	await create_timer(0.8).timeout
+	await _shot("4_result.png")
+	main.ui.result.close()
+
+	gs.add_money(20000)
+	main.ui.open_panel(main.ui.shop)
+	main.ui.shop._tabs.current_tab = 2
+	await _shot("5_shop.png")
+	main.ui.shop.close()
+	main.ui.open_panel(main.ui.codex)
+	await _shot("6_codex.png")
+	main.ui.codex.close()
+
+	gs.unlocked_spots.append("night_lake")
+	gs.travel("night_lake")
+	fishing.exit()
+	await create_timer(1.0).timeout
+	await _shot("7_night_lake.png")
+	save.delete_save()
+	quit()

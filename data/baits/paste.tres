@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BaitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/bait_data.gd" id="1_5xskq"]
+
+[resource]
+script = ExtResource("1_5xskq")
+id = "paste"
+display_name = "떡밥"
+description = "향이 진해 다양한 물고기가 모여든다. (행운↑)"
+price = 60
+luck_bonus = 0.25
+bite_bonus = 0.1

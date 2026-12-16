@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="RodData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/rod_data.gd" id="1_n64io"]
+
+[resource]
+script = ExtResource("1_n64io")
+id = "carbon"
+display_name = "카본 낚싯대"
+description = "가볍고 튼튼한 입문용 카본대."
+tier = 1
+price = 800
+luck = 0.2
+power = 0.3
+line_strength = 0.3
+reel_speed = 0.2
+bite_speed = 0.1
+rod_color = Color(0.15, 0.15, 0.17, 1)
+accent_color = Color(0.8, 0.1, 0.1, 1)

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fish_data.gd" id="1_2mmvf"]
+
+[resource]
+script = ExtResource("1_2mmvf")
+id = "crucian"
+display_name = "붕어"
+description = "어디서나 만날 수 있는 친숙한 민물고기."
+min_length = 15.0
+max_length = 40.0
+weight_coef = 14.0
+base_price = 25
+strength = 0.15
+color = Color(0.6, 0.5, 0.3, 1)

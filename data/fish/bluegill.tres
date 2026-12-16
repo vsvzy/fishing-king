@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fish_data.gd" id="1_b5kcb"]
+
+[resource]
+script = ExtResource("1_b5kcb")
+id = "bluegill"
+display_name = "블루길"
+description = "낮에 떼 지어 다니는 납작한 물고기."
+max_length = 25.0
+weight_coef = 18.0
+base_price = 18
+time_of_day = 1
+strength = 0.12
+stamina = 0.25
+pattern = 2
+color = Color(0.3, 0.45, 0.5, 1)

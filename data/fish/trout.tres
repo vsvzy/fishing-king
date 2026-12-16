@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fish_data.gd" id="1_wq3ar"]
+
+[resource]
+script = ExtResource("1_wq3ar")
+id = "trout"
+display_name = "송어"
+description = "차가운 계곡물을 좋아한다. 몸에 무지갯빛 띠가 있다."
+rarity = 1
+min_length = 30.0
+max_length = 70.0
+weight_coef = 11.0
+base_price = 150
+time_of_day = 1
+strength = 0.45
+stamina = 0.5
+pattern = 2
+color = Color(0.7, 0.55, 0.6, 1)

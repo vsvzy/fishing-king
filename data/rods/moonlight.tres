@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="RodData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/rod_data.gd" id="1_djlo8"]
+
+[resource]
+script = ExtResource("1_djlo8")
+id = "moonlight"
+display_name = "월광 낚싯대"
+description = "밤에 은은하게 빛난다. 밤낚시에 특화."
+tier = 3
+price = 9000
+luck = 0.6
+power = 0.7
+line_strength = 0.8
+reel_speed = 0.5
+bite_speed = 0.3
+night_bonus = 0.6
+rod_color = Color(0.3, 0.3, 0.6, 1)
+accent_color = Color(0.7, 0.85, 1, 1)
+glow = true

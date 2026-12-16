@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fish_data.gd" id="1_pkl1d"]
+
+[resource]
+script = ExtResource("1_pkl1d")
+id = "carp"
+display_name = "잉어"
+description = "힘이 좋아 손맛이 묵직하다."
+rarity = 1
+min_length = 40.0
+max_length = 100.0
+weight_coef = 12.0
+base_price = 90
+strength = 0.45
+stamina = 0.6
+color = Color(0.7, 0.55, 0.25, 1)

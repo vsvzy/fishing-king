@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fish_data.gd" id="1_is21d"]
+
+[resource]
+script = ExtResource("1_is21d")
+id = "ghost_carp"
+display_name = "유령잉어"
+description = "투명한 비늘을 가진 신비한 잉어."
+rarity = 3
+min_length = 60.0
+max_length = 130.0
+weight_coef = 12.0
+base_price = 5000
+time_of_day = 2
+strength = 0.75
+stamina = 0.8
+color = Color(0.85, 0.9, 0.95, 1)

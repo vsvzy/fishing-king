@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fish_data.gd" id="1_hxcgt"]
+
+[resource]
+script = ExtResource("1_hxcgt")
+id = "lantern_goby"
+display_name = "등불망둥"
+description = "몸에서 희미한 빛이 나는 작은 망둥어."
+min_length = 8.0
+max_length = 18.0
+base_price = 30
+time_of_day = 2
+strength = 0.08
+stamina = 0.15
+pattern = 2
+color = Color(0.4, 0.9, 0.6, 1)

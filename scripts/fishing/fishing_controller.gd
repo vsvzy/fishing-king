@@ -1,0 +1,404 @@
+class_name FishingController
+extends Node
+## 낚시 상태 머신.
+## IDLE → READY → CHARGING → CASTING → WAITING → BITE → HOOKED → (RESULT | REELING_IN) → READY
+## 물고기는 보이지 않고 찌 움직임·화면 흔들림·장력으로만 알 수 있다.
+
+signal state_changed(state: int)
+signal message(text: String)
+signal fish_caught(info: Dictionary, codex_result: Dictionary, kept: bool)
+
+enum State { IDLE, READY, CHARGING, CASTING, WAITING, BITE, HOOKED, REELING_IN, RESULT }
+
+const CAST_TIME := 0.8
+const MIN_CAST := 5.0
+const MAX_CAST := 24.0
+
+var player: Player
+var world: World
+var state: State = State.IDLE
+var cast_power := 0.0
+var minigame: FishingMinigame
+var current: Dictionary = {}      # CatchRoller.roll 결과
+var current_fish: FishData
+
+var _rng := RandomNumberGenerator.new()
+var _charge_t := 0.0
+var _wait := 0.0
+var _nibble_cooldown := 0.0
+var _nibble := 0.0
+var _bite_timer := 0.0
+var _cast_from := Vector3.ZERO
+var _cast_target := Vector3.ZERO
+var _anim_t := 0.0
+var _reel_from := Vector3.ZERO
+var _side := 0.0
+var _was_surging := false
+var _thrash_t := 0.0
+var _bobber: Node3D
+var _alert: Label3D
+var _line: MeshInstance3D
+var _line_mesh: ImmediateMesh
+var _line_mat: StandardMaterial3D
+
+
+func setup(p: Player, w: World) -> void:
+	player = p
+	world = w
+	_rng.randomize()
+	_build_visuals()
+
+
+func _build_visuals() -> void:
+	_bobber = Node3D.new()
+	_bobber.name = "Bobber"
+	_bobber.top_level = true
+	var red := StandardMaterial3D.new()
+	red.albedo_color = Color(0.95, 0.15, 0.1)
+	red.emission_enabled = true
+	red.emission = Color(0.6, 0.05, 0.0)
+	red.emission_energy_multiplier = 0.4
+	var white := StandardMaterial3D.new()
+	white.albedo_color = Color.WHITE
+	var s1 := SphereMesh.new()
+	s1.radius = 0.09
+	s1.height = 0.18
+	var low := MeshInstance3D.new()
+	low.mesh = s1
+	low.material_override = red
+	_bobber.add_child(low)
+	var s2 := SphereMesh.new()
+	s2.radius = 0.06
+	s2.height = 0.12
+	var top := MeshInstance3D.new()
+	top.mesh = s2
+	top.material_override = white
+	top.position.y = 0.09
+	_bobber.add_child(top)
+	var stick := MeshInstance3D.new()
+	var sm := CylinderMesh.new()
+	sm.top_radius = 0.01
+	sm.bottom_radius = 0.01
+	sm.height = 0.18
+	stick.mesh = sm
+	stick.material_override = red
+	stick.position.y = 0.2
+	_bobber.add_child(stick)
+	_alert = Label3D.new()
+	_alert.text = "!"
+	_alert.font_size = 160
+	_alert.pixel_size = 0.006
+	_alert.modulate = Color(1, 0.85, 0.1)
+	_alert.outline_size = 24
+	_alert.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_alert.no_depth_test = true
+	_alert.position.y = 0.9
+	_alert.visible = false
+	_bobber.add_child(_alert)
+	_bobber.scale = Vector3.ONE * 1.8   # 멀리서도 잘 보이게
+	_bobber.visible = false
+	world.add_child(_bobber)
+
+	_line_mesh = ImmediateMesh.new()
+	_line = MeshInstance3D.new()
+	_line.mesh = _line_mesh
+	_line.top_level = true
+	_line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_line_mat = StandardMaterial3D.new()
+	_line_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_line_mat.albedo_color = Color(0.95, 0.95, 0.95)
+	world.add_child(_line)
+
+
+# ------------------------------------------------------------------ 외부 API
+
+func enter() -> void:
+	if state != State.IDLE:
+		return
+	player.fishing_mode = true
+	_set_state(State.READY)
+
+
+## 낚시 모드 종료 (싸우는 중에는 불가)
+func exit() -> bool:
+	if state in [State.BITE, State.HOOKED, State.RESULT, State.CASTING]:
+		return false
+	_hide_tackle()
+	player.fishing_mode = false
+	player.rod_pivot.rotation.x = 0
+	_set_state(State.IDLE)
+	return true
+
+
+## 다른 창(가방/도감)을 열면 안 되는 상태
+func busy() -> bool:
+	return state in [State.CHARGING, State.CASTING, State.BITE, State.HOOKED, State.RESULT]
+
+
+func result_closed() -> void:
+	if state == State.RESULT:
+		_set_state(State.READY)
+
+
+## 디버그: 지금 바로 입질
+func debug_force_bite() -> void:
+	if state == State.WAITING:
+		_wait = 0.0
+
+
+# ------------------------------------------------------------------ 진행
+
+func _process(delta: float) -> void:
+	if state == State.IDLE:
+		return
+	var input_ok := not GameState.ui_open
+	var pressed := input_ok and Input.is_action_just_pressed("reel")
+	var held := input_ok and Input.is_action_pressed("reel")
+
+	match state:
+		State.READY:
+			player.rod_pivot.rotation.x = lerpf(player.rod_pivot.rotation.x, 0.0, 8.0 * delta)
+			if pressed:
+				_charge_t = 0.0
+				_set_state(State.CHARGING)
+		State.CHARGING:
+			_charge_t += delta
+			cast_power = pingpong(_charge_t * 0.9, 1.0)
+			player.rod_pivot.rotation.x = lerpf(player.rod_pivot.rotation.x, 0.7, 10.0 * delta)
+			if not held:
+				_start_cast()
+		State.CASTING:
+			_anim_t += delta / CAST_TIME
+			var t := minf(_anim_t, 1.0)
+			player.rod_pivot.rotation.x = lerpf(player.rod_pivot.rotation.x, -0.25, 12.0 * delta)
+			var pos := _cast_from.lerp(_cast_target, t)
+			pos.y += sin(t * PI) * (2.5 + cast_power * 3.0)
+			_bobber.global_position = pos
+			if t >= 1.0:
+				_land()
+		State.WAITING:
+			_process_waiting(delta, pressed)
+		State.BITE:
+			_bite_timer -= delta
+			var dip := -0.3 + sin(Time.get_ticks_msec() * 0.04) * 0.05
+			_bobber.global_position = _cast_target + Vector3(0, dip, 0)
+			if pressed:
+				_hook()
+			elif _bite_timer <= 0.0:
+				message.emit("미끼만 먹고 도망갔다... 찌가 쑥 잠길 때 바로 클릭하세요!")
+				_alert.visible = false
+				_start_reel_in()
+		State.HOOKED:
+			_process_fight(delta, held)
+		State.REELING_IN:
+			_anim_t += delta / 0.5
+			var t := minf(_anim_t, 1.0)
+			var tip := player.rod_tip.global_position
+			var p := _reel_from.lerp(tip, t)
+			p.y += sin(t * PI) * 1.0
+			_bobber.global_position = p
+			player.rod_pivot.rotation.x = lerpf(player.rod_pivot.rotation.x, 0.0, 8.0 * delta)
+			Sfx.set_reel(true, 0.3)
+			if t >= 1.0:
+				_hide_tackle()
+				_set_state(State.READY)
+	_update_line()
+
+
+func _start_cast() -> void:
+	var dir := player.aim_direction()
+	var dist := lerpf(MIN_CAST, MAX_CAST, cast_power)
+	var target := player.global_position + dir * dist
+	target.y = 0.0
+	if not world.is_water(target):
+		message.emit("물 쪽을 보고 던지세요!")
+		_set_state(State.READY)
+		return
+	_cast_from = player.rod_tip.global_position
+	_cast_target = target
+	_anim_t = 0.0
+	_bobber.global_position = _cast_from
+	_bobber.visible = true
+	_line.visible = true
+	Sfx.play("cast", lerpf(1.2, 0.85, cast_power))
+	_set_state(State.CASTING)
+
+
+func _land() -> void:
+	_bobber.global_position = _cast_target
+	SplashFX.spawn(world, _cast_target, 0.8)
+	Sfx.play("plop")
+	var rod := GameState.get_rod()
+	var bonus := GameState.bait_bonus()
+	var spot := GameState.get_spot()
+	current = CatchRoller.roll(FishDatabase.fish_for_spot(spot), rod, bonus,
+		GameState.is_night(), GameState.is_raining(), cast_power, _rng)
+	if current.is_empty():
+		message.emit("지금 시간엔 아무것도 물지 않는 것 같다...")
+		_start_reel_in()
+		return
+	current_fish = FishDatabase.get_fish(current.fish_id)
+	_wait = CatchRoller.wait_time(rod, bonus, _rng)
+	_nibble_cooldown = _rng.randf_range(1.0, 2.5)
+	_nibble = 0.0
+	_set_state(State.WAITING)
+
+
+## 기다리는 동안 가짜 입질(살짝 톡톡)이 온다. 이때 챔질하면 물고기가 놀라 도망간다.
+func _process_waiting(delta: float, pressed: bool) -> void:
+	_wait -= delta
+	_nibble_cooldown -= delta
+	if _nibble_cooldown <= 0.0 and _wait > 1.0:
+		_nibble = 0.12
+		Sfx.play("nibble", 1.0, -4.0)
+		SplashFX.spawn(world, _cast_target, 0.25)
+		_nibble_cooldown = _rng.randf_range(1.2, 3.0)
+	_nibble = move_toward(_nibble, 0.0, delta * 0.4)
+	var bob := sin(Time.get_ticks_msec() * 0.003) * 0.03
+	_bobber.global_position = _cast_target + Vector3(0, bob - _nibble, 0)
+	if pressed:
+		message.emit("너무 일찍 챔질했어요! 물고기가 놀라 도망갔다.")
+		Sfx.play("escape", 1.3, -6.0)
+		_start_reel_in()
+		return
+	if _wait <= 0.0:
+		_bite_timer = CatchRoller.hook_window(current.difficulty)
+		_alert.visible = true
+		SplashFX.spawn(world, _cast_target, 0.7)
+		Sfx.play("bite")
+		player.shake(0.4)
+		_set_state(State.BITE)
+
+
+func _hook() -> void:
+	_alert.visible = false
+	GameState.consume_bait()
+	minigame = FishingMinigame.new(current.difficulty, current_fish, GameState.get_rod(), _rng)
+	_side = 0.0
+	_was_surging = false
+	Sfx.play("hook")
+	var d: float = current.difficulty
+	var hint := "가벼운 입질! 클릭을 꾹 눌러 감아요."
+	if d >= 0.75:
+		hint = "괴물급이다!!! 장력을 조심해!"
+	elif d >= 0.45:
+		hint = "엄청난 힘이다!! 돌진할 땐 반대 방향키로 버텨요."
+	elif d >= 0.15:
+		hint = "제법 묵직하다!"
+	message.emit(hint)
+	player.shake(0.6)
+	_set_state(State.HOOKED)
+
+
+func _process_fight(delta: float, held: bool) -> void:
+	var steer := 0
+	if not GameState.ui_open:
+		var ax := Input.get_axis("move_left", "move_right")
+		steer = 0 if absf(ax) < 0.3 else int(signf(ax))
+	var r := minigame.step(delta, held, steer)
+
+	# 찌 위치: 게이지가 찰수록 가까이, 돌진하면 옆으로 끌려감
+	_side = lerpf(_side, float(minigame.surge_dir) * 3.0, 2.0 * delta)
+	var near := player.global_position + player.aim_direction() * 2.5
+	near.y = 0.0
+	var pos := near.lerp(_cast_target, 1.0 - minigame.progress)
+	var right := player.aim_direction().cross(Vector3.UP)
+	pos += right * _side
+	pos.y = -0.12 + sin(Time.get_ticks_msec() * 0.02) * 0.04 * minigame.tension
+	_bobber.global_position = pos
+	player.rod_pivot.rotation.x = lerpf(player.rod_pivot.rotation.x, -minigame.tension * 0.6, 10.0 * delta)
+	if minigame.surging and minigame.tension > 0.5:
+		player.shake(0.25 + minigame.tension * 0.3)
+	_fight_fx(delta, held, pos)
+
+	if r == FishingMinigame.Result.ONGOING:
+		return
+	if r == FishingMinigame.Result.CAUGHT:
+		_on_caught()
+	else:
+		message.emit(FishingMinigame.result_text(r))
+		if r == FishingMinigame.Result.LINE_BROKE:
+			Sfx.play("snap")
+			player.shake(1.0)
+			_hide_tackle()
+			_set_state(State.READY)
+		else:
+			Sfx.play("escape")
+			_start_reel_in()
+
+
+## 손맛 중 소리·물보라: 릴 소리, 장력 삐걱임, 돌진할 때 물보라
+func _fight_fx(delta: float, held: bool, pos: Vector3) -> void:
+	Sfx.set_reel(held, minigame.tension)
+	Sfx.set_creak(minigame.tension)
+	var big := 0.5 + minigame.difficulty * 1.5
+	if minigame.surging and not _was_surging:
+		Sfx.play("splash", lerpf(1.3, 0.75, minigame.difficulty), lerpf(-10.0, 0.0, minigame.difficulty))
+		SplashFX.spawn(world, pos, big)
+		_thrash_t = 0.0
+	elif minigame.surging:
+		_thrash_t += delta
+		if _thrash_t > 0.45:   # 몸부림치는 동안 계속 물이 튄다
+			_thrash_t = 0.0
+			SplashFX.spawn(world, pos, big * 0.5)
+			Sfx.play("plop", 0.8, -8.0)
+	_was_surging = minigame.surging
+
+
+func _on_caught() -> void:
+	SplashFX.spawn(world, _bobber.global_position, 1.0 + minigame.difficulty)
+	Sfx.play("splash", 1.1)
+	_hide_tackle()
+	var codex_result := GameState.register_catch(current)
+	var kept := GameState.add_fish(current)
+	SaveManager.save_game()
+	_set_state(State.RESULT)
+	fish_caught.emit(current, codex_result, kept)
+
+
+func _start_reel_in() -> void:
+	_alert.visible = false
+	_reel_from = _bobber.global_position
+	_anim_t = 0.0
+	_set_state(State.REELING_IN)
+
+
+func _hide_tackle() -> void:
+	_bobber.visible = false
+	_alert.visible = false
+	_line.visible = false
+	_line_mesh.clear_surfaces()
+
+
+func _set_state(s: State) -> void:
+	state = s
+	Sfx.set_reel(false, 0.0)
+	Sfx.set_creak(0.0)
+	state_changed.emit(s)
+
+
+# ------------------------------------------------------------------ 연출
+
+func _update_line() -> void:
+	_line_mesh.clear_surfaces()
+	if not _bobber.visible:
+		return
+	var a := player.rod_tip.global_position
+	var b := _bobber.global_position + Vector3(0, 0.25, 0)
+	var sag := 0.0
+	match state:
+		State.WAITING, State.BITE:
+			sag = 0.4 + a.distance_to(b) * 0.03
+		State.HOOKED:
+			sag = (1.0 - minigame.tension) * 1.2
+		State.CASTING:
+			sag = 0.2
+	_line_mesh.surface_begin(Mesh.PRIMITIVE_LINE_STRIP, _line_mat)
+	var segments := 20
+	for i in segments + 1:
+		var t := float(i) / segments
+		var p := a.lerp(b, t)
+		p.y -= sin(t * PI) * sag
+		_line_mesh.surface_add_vertex(p)
+	_line_mesh.surface_end()
+

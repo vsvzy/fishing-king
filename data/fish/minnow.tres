@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fish_data.gd" id="1_fy6kc"]
+
+[resource]
+script = ExtResource("1_fy6kc")
+id = "minnow"
+display_name = "버들치"
+description = "계곡 상류에 사는 작은 물고기."
+min_length = 6.0
+max_length = 14.0
+weight_coef = 9.0
+strength = 0.06
+stamina = 0.1
+pattern = 2
+color = Color(0.6, 0.55, 0.4, 1)
+buyable = true

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fish_data.gd" id="1_spwqu"]
+
+[resource]
+script = ExtResource("1_spwqu")
+id = "dark_chub"
+display_name = "갈겨니"
+description = "여울에서 재빠르게 헤엄친다."
+max_length = 20.0
+base_price = 15
+strength = 0.1
+stamina = 0.2
+pattern = 2
+color = Color(0.5, 0.6, 0.55, 1)

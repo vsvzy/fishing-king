@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fish_data.gd" id="1_drljy"]
+
+[resource]
+script = ExtResource("1_drljy")
+id = "rockfish"
+display_name = "우럭"
+description = "밤이 되면 바위 근처로 먹이를 찾아 나온다."
+rarity = 1
+min_length = 20.0
+max_length = 50.0
+weight_coef = 16.0
+base_price = 120
+time_of_day = 2
+strength = 0.4
+stamina = 0.4
+color = Color(0.35, 0.3, 0.28, 1)

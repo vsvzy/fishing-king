@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fish_data.gd" id="1_lx13h"]
+
+[resource]
+script = ExtResource("1_lx13h")
+id = "mackerel"
+display_name = "고등어"
+description = "등에 물결무늬가 있는 등푸른 생선."
+min_length = 25.0
+max_length = 45.0
+weight_coef = 9.0
+base_price = 35
+strength = 0.25
+stamina = 0.35
+pattern = 2
+color = Color(0.25, 0.45, 0.55, 1)

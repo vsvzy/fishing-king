@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fish_data.gd" id="1_hyb2r"]
+
+[resource]
+script = ExtResource("1_hyb2r")
+id = "flounder"
+display_name = "광어"
+description = "모래 바닥에 납작하게 숨어 있다."
+rarity = 1
+min_length = 30.0
+max_length = 80.0
+weight_coef = 12.0
+base_price = 200
+time_of_day = 1
+strength = 0.4
+stamina = 0.45
+color = Color(0.55, 0.45, 0.35, 1)

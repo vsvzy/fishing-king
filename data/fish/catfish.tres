@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fish_data.gd" id="1_3gxao"]
+
+[resource]
+script = ExtResource("1_3gxao")
+id = "catfish"
+display_name = "메기"
+description = "밤에 바닥을 훑고 다니는 수염 달린 물고기."
+rarity = 2
+min_length = 40.0
+max_length = 120.0
+weight_coef = 11.0
+base_price = 300
+time_of_day = 2
+rain_bonus = 2.0
+strength = 0.6
+stamina = 0.7
+color = Color(0.25, 0.22, 0.2, 1)

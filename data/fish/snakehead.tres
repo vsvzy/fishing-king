@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fish_data.gd" id="1_uc2d4"]
+
+[resource]
+script = ExtResource("1_uc2d4")
+id = "snakehead"
+display_name = "가물치"
+description = "물풀 사이에 숨어 있다가 폭발적으로 돌진한다."
+rarity = 2
+min_length = 50.0
+max_length = 100.0
+base_price = 350
+rain_bonus = 1.5
+strength = 0.7
+stamina = 0.6
+pattern = 1
+color = Color(0.3, 0.32, 0.2, 1)

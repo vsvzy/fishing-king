@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fish_data.gd" id="1_nemit"]
+
+[resource]
+script = ExtResource("1_nemit")
+id = "sturgeon"
+display_name = "철갑상어"
+description = "공룡 시대부터 살아온 거대한 물고기."
+rarity = 3
+min_length = 100.0
+max_length = 300.0
+weight_coef = 6.0
+base_price = 4000
+time_of_day = 2
+strength = 0.85
+stamina = 0.9
+color = Color(0.4, 0.42, 0.45, 1)
