@@ -13,6 +13,9 @@ func _ready() -> void:
 	_load_dir("res://data/rods", rods)
 	_load_dir("res://data/spots", spots)
 	_load_dir("res://data/baits", baits)
+	print("데이터 로드: 물고기 %d, 낚싯대 %d, 낚시터 %d, 미끼 %d" % [fish.size(), rods.size(), spots.size(), baits.size()])
+	if fish.is_empty() or spots.is_empty():
+		push_error("게임 데이터를 찾지 못했습니다 (data/ 폴더)")
 
 
 func _load_dir(path: String, target: Dictionary) -> void:
