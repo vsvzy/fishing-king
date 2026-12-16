@@ -1,5 +1,9 @@
 # 낚시왕 (Fishing Game) — Godot 4.8, 3D 3인칭
 
+## 다운로드 (Windows)
+[**최신 버전 받기**](https://github.com/vsvzy/fishing-king/releases/latest) → `FishingKing-windows-x64.zip` 압축을 풀고 `FishingKing.exe` 실행 (설치 불필요)
+
+
 ## 실행
 1. Godot 4.8 실행 → `가져오기` → 이 폴더의 `project.godot` 선택
 2. F5 (메인 씬: `scenes/main.tscn`)
@@ -53,4 +57,8 @@ Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tools/exp
 
 ## 다음 단계 (계획 6~7단계)
 - 실제 3D 모델(CC0 에셋) 교체, 필요하면 합성음을 실제 녹음 효과음으로 교체
-- 허브 마을 씬, 수족관 전시, Windows 내보내기
+- 허브 마을 씬, 수족관 전시
+
+## exe 다시 만들기
+```n Godot_v4.8-stable_win64_console.exe --headless --path . --export-release "Windows Desktop" build/windows/FishingKing.exe
+```n(Godot 4.8 내보내기 템플릿 필요. exe는 100MB 가까이 되어 저장소가 아니라 Releases 에 올린다)
