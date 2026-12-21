@@ -36,6 +36,8 @@ func _run() -> void:
 	player.teleport(Vector3(0, 1.0, -10))
 	await create_timer(0.5).timeout
 	fishing.enter()
+	await create_timer(0.3).timeout
+	await _shot("1b_aim.png")   # 던지기 전: 떨어질 자리 고리 + 거리 게이지
 	fishing.cast_power = 0.7
 	fishing._start_cast()
 	while fishing.state != 4:

@@ -89,6 +89,29 @@ func _run() -> void:
 	await create_timer(2.0).timeout
 	_check(main.world.find_children("", "CPUParticles3D", true, false).is_empty(), "파티클은 끝나면 자동 삭제")
 
+	print("== 좌클릭 던지기 (거리 = 카메라 높이)")
+	fishing.enter()
+	var pitch0: float = player.cam_pitch.rotation.x
+	player.cam_pitch.rotation.x = deg_to_rad(20)
+	_check(is_equal_approx(fishing.aim_power(), 1.0), "수평선 위를 보면 가장 멀리")
+	player.cam_pitch.rotation.x = deg_to_rad(-60)
+	_check(is_equal_approx(fishing.aim_power(), 0.15), "발밑을 보면 가장 가까이")
+	player.cam_pitch.rotation.x = pitch0
+	await _frames(2)
+	_check(fishing.can_cast_here() and fishing._marker.visible, "물을 보면 떨어질 자리에 고리 표시")
+	player.cam_yaw.rotation.y = PI   # 뒤(땅) 보기
+	await _frames(2)
+	_check(not fishing.can_cast_here() and not fishing._marker.visible, "땅을 보면 고리 숨김")
+	fishing._start_cast()
+	_check(fishing.state == 1, "땅 쪽으로는 안 던짐")
+	player.cam_yaw.rotation.y = 0.0
+	await _frames(2)
+	Input.action_press("reel")
+	await _frames(2)
+	Input.action_release("reel")
+	_check(fishing.state == 1, "마우스가 잡혀 있지 않을 때(창 닫은 직후 등) 클릭은 무시")
+	fishing.exit()
+
 	print("== 실패 케이스")
 	fishing._start_cast()
 	await _wait_state(fishing, 4)
