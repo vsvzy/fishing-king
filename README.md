@@ -52,7 +52,6 @@ scripts/
 tools/           generate_data.gd, balance_sim.gd, smoke_test.gd, screenshots.gd, character_shots.gd
 ```
 
-`smoke_test` 는 push / PR 마다 GitHub Actions (`.github/workflows/test.yml`) 에서 자동으로 돌아간다.
 
 ## 도구 (콘솔 실행 파일 사용)
 ```
@@ -80,13 +79,18 @@ Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tools/exp
 '지금 업데이트' → zip 다운로드 → exe 교체 → 저장 후 자동 재시작. Esc 메뉴의 '업데이트 확인' 으로 직접 확인할 수도 있다.
 (게임 폴더에 쓰기 권한이 없으면 다운로드 페이지를 열어 준다. 코드: `scripts/autoload/updater.gd`)
 
-**새 버전 내기**: 태그만 올리면 GitHub Actions(`.github/workflows/release.yml`)가 점검 → exe 빌드 → Release 업로드까지 한다.
+**새 버전 내기** (게임은 Release 의 태그 번호로 새 버전을 판단한다)
+1. `project.godot` 의 `config/version` 을 올린다 (예: `0.3.0`)
+2. 아래 'exe 다시 만들기' 로 exe 를 만들고 `FishingKing-windows-x64.zip` 으로 압축 (zip 안에 `FishingKing.exe`)
+3. 같은 번호의 태그로 Release 를 올린다
 ```
-git tag v0.3.0
-git push origin v0.3.0
+gh release create v0.3.0 FishingKing-windows-x64.zip --title "낚시왕 v0.3.0 (Windows)" --generate-notes
 ```
-버전 번호는 태그에서 가져온다 (`project.godot` 의 `config/version` 은 로컬 실행용).
 v0.1.0 에는 업데이트 기능이 없어서 v0.2.0 은 한 번 직접 받아야 하고, 그 뒤부터 자동으로 업데이트된다.
+
+**GitHub Actions 로 자동화하기 (선택)**: `tools/ci/test.yml` (push 마다 smoke_test), `tools/ci/release.yml` (v* 태그를 올리면 점검 → exe 빌드 → Release 업로드).
+`.github/workflows/` 로 옮기면 켜진다. 올리려면 gh 로그인에 workflow 권한이 필요하다: `gh auth refresh -h github.com -s workflow`
+
 ## exe 다시 만들기
 ```
 Godot_v4.8-stable_win64_console.exe --headless --path . --export-release "Windows Desktop" build/windows/FishingKing.exe
