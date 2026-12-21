@@ -16,3 +16,4 @@ reel_speed = 0.2
 bite_speed = 0.1
 rod_color = Color(1, 0.75, 0.82, 1)
 accent_color = Color(1, 1, 1, 1)
+skin_of = "carbon"

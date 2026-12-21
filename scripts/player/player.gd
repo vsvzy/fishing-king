@@ -1,6 +1,6 @@
 class_name Player
 extends CharacterBody3D
-## 3인칭 캐릭터: WASD 이동, 마우스 시점, 낚싯대 표시.
+## 3인칭 캐릭터: WASD 이동, 마우스 시점, 낚싯대 표시. 겉모습과 애니메이션은 HumanModel.
 ## 낚시 중에는 이동이 막히고 카메라가 어깨 너머로 당겨진다.
 
 const WALK_SPEED := 4.5
@@ -10,6 +10,9 @@ const GRAVITY := 14.0
 const MOUSE_SENS := 0.0025
 const CAM_DIST_WALK := 4.5
 const CAM_DIST_FISH := 4.0
+## 낚싯대 손잡이 위치 (모델 기준): 걸을 땐 오른쪽 옆, 낚시할 땐 몸 앞 가운데에서 두 손으로
+const ROD_POS_WALK := Vector3(0.24, 1.0, -0.2)
+const ROD_POS_FISH := Vector3(0.1, 1.05, -0.3)
 
 var fishing_mode := false
 var mouse_sensitivity := 1.0
@@ -25,6 +28,8 @@ var rod_pivot: Node3D
 var rod_tip: Node3D
 
 var _rod_mesh: MeshInstance3D
+var _rod_grip: Node3D
+var _rod_butt: Node3D
 var _rod_mats: Array[StandardMaterial3D] = []
 var _cam_offset_target := Vector3.ZERO
 var _shake := 0.0
@@ -49,34 +54,9 @@ func _build_body() -> void:
 	floor_snap_length = 0.4
 	floor_max_angle = deg_to_rad(50)
 
-	model = Node3D.new()
-	model.name = "Model"
+	# 사람 모양 캐릭터 (관절 + 코드 애니메이션, scripts/player/human_model.gd)
+	model = HumanModel.new()
 	add_child(model)
-	var shirt := _mat(Color(0.2, 0.45, 0.75))
-	var pants := _mat(Color(0.25, 0.25, 0.3))
-	var skin := _mat(Color(0.95, 0.78, 0.62))
-	var hat := _mat(Color(0.85, 0.7, 0.3))
-	_part(_capsule(0.28, 0.75), shirt, Vector3(0, 1.15, 0))
-	_part(_sphere(0.2), skin, Vector3(0, 1.72, 0))
-	# 밀짚모자
-	var brim := CylinderMesh.new()
-	brim.top_radius = 0.38
-	brim.bottom_radius = 0.38
-	brim.height = 0.03
-	_part(brim, hat, Vector3(0, 1.85, 0))
-	var crown := CylinderMesh.new()
-	crown.top_radius = 0.16
-	crown.bottom_radius = 0.2
-	crown.height = 0.16
-	_part(crown, hat, Vector3(0, 1.93, 0))
-	# 다리, 팔
-	for x in [-0.12, 0.12]:
-		_part(_capsule(0.11, 0.75), pants, Vector3(x, 0.4, 0))
-	_part(_capsule(0.08, 0.6), shirt, Vector3(-0.36, 1.15, 0))
-	var arm := _part(_capsule(0.08, 0.6), shirt, Vector3(0.33, 1.2, -0.15))
-	arm.rotation_degrees.x = 50
-	# 앞을 알 수 있도록 배낭
-	_part(BoxMesh.new(), _mat(Color(0.45, 0.3, 0.2)), Vector3(0, 1.2, 0.25)).scale = Vector3(0.4, 0.45, 0.18)
 
 
 func _build_camera() -> void:
@@ -105,7 +85,7 @@ func _build_camera() -> void:
 func _build_rod() -> void:
 	rod_pivot = Node3D.new()
 	rod_pivot.name = "RodPivot"
-	rod_pivot.position = Vector3(0.38, 1.0, -0.4)
+	rod_pivot.position = ROD_POS_WALK
 	model.add_child(rod_pivot)
 	var holder := Node3D.new()
 	holder.rotation_degrees.x = 55   # 앞쪽 위로 기울임
@@ -160,6 +140,13 @@ func _build_rod() -> void:
 	rod_tip.name = "RodTip"
 	rod_tip.position.z = -length
 	holder.add_child(rod_tip)
+	# 손이 잡는 지점: 오른손은 릴 바로 뒤 손잡이, 왼손은 손잡이 끝
+	_rod_grip = Node3D.new()
+	_rod_grip.position = Vector3(0, 0, -0.2)
+	holder.add_child(_rod_grip)
+	_rod_butt = Node3D.new()
+	_rod_butt.position = Vector3(0, 0, 0.08)
+	holder.add_child(_rod_butt)
 
 
 func _apply_rod(rod: RodData) -> void:
@@ -221,6 +208,9 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	rod_pivot.position = rod_pivot.position.lerp(ROD_POS_FISH if fishing_mode else ROD_POS_WALK, 6.0 * delta)
+	var hspeed := Vector2(velocity.x, velocity.z).length()
+	(model as HumanModel).animate(delta, hspeed, is_on_floor(), fishing_mode, _rod_grip, _rod_butt)
 	cam_yaw.global_position = global_position
 	var target_len := CAM_DIST_FISH if fishing_mode else CAM_DIST_WALK
 	spring.spring_length = lerpf(spring.spring_length, target_len, 5.0 * delta)
@@ -251,35 +241,3 @@ func aim_direction() -> Vector3:
 	var f := -cam_yaw.global_transform.basis.z
 	f.y = 0
 	return f.normalized()
-
-
-# ------------------------------------------------------------------ 헬퍼
-
-func _mat(c: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	m.roughness = 0.8
-	return m
-
-
-func _part(mesh: Mesh, mat: Material, pos: Vector3) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = mat
-	mi.position = pos
-	model.add_child(mi)
-	return mi
-
-
-func _capsule(r: float, h: float) -> CapsuleMesh:
-	var c := CapsuleMesh.new()
-	c.radius = r
-	c.height = h
-	return c
-
-
-func _sphere(r: float) -> SphereMesh:
-	var s := SphereMesh.new()
-	s.radius = r
-	s.height = r * 2
-	return s

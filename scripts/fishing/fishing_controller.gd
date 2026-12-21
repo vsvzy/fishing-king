@@ -13,6 +13,9 @@ enum State { IDLE, READY, CHARGING, CASTING, WAITING, BITE, HOOKED, REELING_IN, 
 const CAST_TIME := 0.8
 const MIN_CAST := 5.0
 const MAX_CAST := 24.0
+## 판정 시간 중 이 비율 안에 챔질하면 '완벽한 챔질'
+const PERFECT_HOOK_RATIO := 0.35
+const PERFECT_HOOK_BONUS := 0.12
 
 var player: Player
 var world: World
@@ -28,6 +31,9 @@ var _wait := 0.0
 var _nibble_cooldown := 0.0
 var _nibble := 0.0
 var _bite_timer := 0.0
+var _bite_window := 1.0
+## 마지막 챔질이 완벽했는지 (UI 표시용)
+var perfect_hook := false
 var _cast_from := Vector3.ZERO
 var _cast_target := Vector3.ZERO
 var _anim_t := 0.0
@@ -186,6 +192,7 @@ func _process(delta: float) -> void:
 				_hook()
 			elif _bite_timer <= 0.0:
 				message.emit("미끼만 먹고 도망갔다... 찌가 쑥 잠길 때 바로 클릭하세요!")
+				GameState.break_streak()
 				_alert.visible = false
 				_start_reel_in()
 		State.HOOKED:
@@ -258,11 +265,13 @@ func _process_waiting(delta: float, pressed: bool) -> void:
 	_bobber.global_position = _cast_target + Vector3(0, bob - _nibble, 0)
 	if pressed:
 		message.emit("너무 일찍 챔질했어요! 물고기가 놀라 도망갔다.")
+		GameState.break_streak()
 		Sfx.play("escape", 1.3, -6.0)
 		_start_reel_in()
 		return
 	if _wait <= 0.0:
-		_bite_timer = CatchRoller.hook_window(current.difficulty)
+		_bite_window = CatchRoller.hook_window(current.difficulty)
+		_bite_timer = _bite_window
 		_alert.visible = true
 		SplashFX.spawn(world, _cast_target, 0.7)
 		Sfx.play("bite")
@@ -277,6 +286,11 @@ func _hook() -> void:
 	_side = 0.0
 	_was_surging = false
 	Sfx.play("hook")
+	# 찌가 잠긴 직후(판정 시간의 앞 35%)에 챔질하면 '완벽한 챔질': 게이지를 조금 채운 채 시작
+	var reaction := 1.0 - _bite_timer / maxf(_bite_window, 0.01)
+	perfect_hook = reaction <= PERFECT_HOOK_RATIO
+	if perfect_hook:
+		minigame.progress += PERFECT_HOOK_BONUS
 	var d: float = current.difficulty
 	var hint := "가벼운 입질! 클릭을 꾹 눌러 감아요."
 	if d >= 0.75:
@@ -285,6 +299,9 @@ func _hook() -> void:
 		hint = "엄청난 힘이다!! 돌진할 땐 반대 방향키로 버텨요."
 	elif d >= 0.15:
 		hint = "제법 묵직하다!"
+	if perfect_hook:
+		hint = "완벽한 챔질! " + hint
+		Sfx.play("coin", 1.4, -8.0)
 	message.emit(hint)
 	player.shake(0.6)
 	_set_state(State.HOOKED)
@@ -317,6 +334,7 @@ func _process_fight(delta: float, held: bool) -> void:
 		_on_caught()
 	else:
 		message.emit(FishingMinigame.result_text(r))
+		GameState.break_streak()
 		if r == FishingMinigame.Result.LINE_BROKE:
 			Sfx.play("snap")
 			player.shake(1.0)
@@ -351,6 +369,9 @@ func _on_caught() -> void:
 	_hide_tackle()
 	var codex_result := GameState.register_catch(current)
 	var kept := GameState.add_fish(current)
+	GameState.add_streak()
+	codex_result["perfect_hook"] = perfect_hook
+	codex_result["fight_time"] = minigame.elapsed
 	SaveManager.save_game()
 	_set_state(State.RESULT)
 	fish_caught.emit(current, codex_result, kept)

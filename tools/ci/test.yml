@@ -1,0 +1,29 @@
+name: smoke-test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GODOT_VERSION: "4.8"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Godot 설치
+        run: |
+          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+          chmod +x godot
+
+      - name: 리소스 가져오기 (import)
+        run: ./godot --headless --path . --import
+
+      - name: 전체 흐름 점검 (smoke_test)
+        run: |
+          ./godot --headless --path . --script res://tools/smoke_test.gd 2>&1 | tee smoke.log
+          grep -q "결과: 통과" smoke.log

@@ -11,6 +11,7 @@ var codex: CodexPanel
 var travel: TravelPanel
 var result: ResultPanel
 var pause: PausePanel
+var update: UpdatePanel
 var _panels: Array[BasePanel] = []
 
 var _root: Control
@@ -25,10 +26,12 @@ var _bite_label: Label
 var _fight_box: PanelContainer
 var _progress_bar: ProgressBar
 var _tension_bar: ProgressBar
+var _stamina_bar: ProgressBar
 var _fight_hint: Label
 var _dir_label: Label
 var _message: Label
 var _message_t := 0.0
+var _shown_money := -1
 
 
 func setup(p: Player, f: FishingController) -> void:
@@ -43,6 +46,8 @@ func setup(p: Player, f: FishingController) -> void:
 	_build_hud()
 	_build_fishing_ui()
 	_build_panels()
+	_shown_money = GameState.money
+	_money.text = UIKit.money(_shown_money)
 
 	GameState.money_changed.connect(func(_m): _update_hud())
 	GameState.rod_changed.connect(func(_r): _update_hud())
@@ -51,6 +56,7 @@ func setup(p: Player, f: FishingController) -> void:
 	GameState.toast.connect(show_toast)
 	fishing.message.connect(show_message)
 	fishing.fish_caught.connect(_on_fish_caught)
+	Updater.update_available.connect(_on_update_available)
 	_update_hud()
 
 
@@ -145,6 +151,9 @@ func _build_fishing_ui() -> void:
 	fv.add_child(UIKit.label("줄 장력 (빨간색이면 놓으세요!)", 14))
 	_tension_bar = UIKit.bar(UIKit.ACCENT, 20)
 	fv.add_child(_tension_bar)
+	fv.add_child(UIKit.label("물고기 힘 (감을수록 지쳐요)", 14))
+	_stamina_bar = UIKit.bar(Color(0.95, 0.55, 0.25), 10)
+	fv.add_child(_stamina_bar)
 	_dir_label = UIKit.label("", 22, UIKit.BAD)
 	_dir_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	fv.add_child(_dir_label)
@@ -158,19 +167,29 @@ func _build_panels() -> void:
 	result = ResultPanel.new()
 	pause = PausePanel.new()
 	pause.player = player
-	_panels = [bag, shop, codex, travel, result, pause]
+	update = UpdatePanel.new()
+	_panels = [bag, shop, codex, travel, result, pause, update]
 	for p in _panels:
 		_root.add_child(p)
 		p.closed.connect(_on_panel_closed.bind(p))
 
 
 func _update_hud() -> void:
-	_money.text = UIKit.money(GameState.money)
 	var spot := GameState.get_spot()
-	_gear.text = "%s  ·  %s  ·  가방 %d/%d" % [GameState.get_rod().display_name, GameState.bait_label(),
-		GameState.inventory.size(), GameState.bag_capacity]
+	_gear.text = _gear_text()
 	if spot:
 		_clock.text = spot.display_name
+
+
+func _gear_text() -> String:
+	var s := "%s  ·  %s  ·  가방 %d/%d" % [GameState.get_rod().display_name, GameState.bait_label(),
+		GameState.inventory.size(), GameState.bag_capacity]
+	if GameState.streak >= 2:
+		s += "  ·  연속 %d마리" % GameState.streak
+	var open := GameState.open_requests()
+	if open > 0:
+		s += "  ·  의뢰 %d건" % open
+	return s
 
 
 func _process(delta: float) -> void:
@@ -178,8 +197,16 @@ func _process(delta: float) -> void:
 	var weather := "비" if GameState.is_raining() else "맑음"
 	_clock.text = "%s  ·  %s  ·  %s %s" % [spot.display_name if spot else "", GameState.time_text(),
 		"밤" if GameState.is_night() else "낮", weather]
-	_gear.text = "%s  ·  %s  ·  가방 %d/%d" % [GameState.get_rod().display_name, GameState.bait_label(),
-		GameState.inventory.size(), GameState.bag_capacity]
+	_gear.text = _gear_text()
+	# 돈은 숫자가 올라가는 애니메이션으로 보여 준다
+	if _shown_money != GameState.money:
+		var diff := GameState.money - _shown_money
+		var step := maxi(1, int(absi(diff) * minf(1.0, delta * 8.0)))
+		_shown_money += clampi(diff, -step, step)
+		_money.text = UIKit.money(_shown_money)
+		_money.modulate = Color(1.3, 1.3, 0.8) if diff > 0 else Color(1.3, 0.8, 0.8)
+	else:
+		_money.modulate = _money.modulate.lerp(Color.WHITE, delta * 4.0)
 
 	if _message_t > 0.0:
 		_message_t -= delta
@@ -200,6 +227,7 @@ func _update_fight() -> void:
 	var mg := fishing.minigame
 	_progress_bar.value = mg.progress
 	_tension_bar.value = mg.tension
+	_stamina_bar.value = mg.fish_stamina
 	var c := UIKit.ACCENT
 	if mg.tension > 0.8:
 		c = UIKit.BAD if int(Time.get_ticks_msec() / 120) % 2 == 0 else Color(1, 0.75, 0.2)
@@ -320,3 +348,15 @@ func _on_panel_closed(p: BasePanel) -> void:
 func _set_open(v: bool) -> void:
 	GameState.ui_open = v
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if v else Input.MOUSE_MODE_CAPTURED
+
+
+# ------------------------------------------------------------------ 업데이트
+
+func _on_update_available(info: Dictionary) -> void:
+	# 낚시 중이거나 다른 창이 열려 있으면 방해하지 않고 알림만
+	if fishing.busy() or (any_open() and not pause.visible):
+		show_toast("새 버전 v%s 이 나왔어요! Esc 메뉴의 '업데이트 확인'에서 설치할 수 있어요." % info.version)
+		return
+	if pause.visible:
+		pause.close()   # 일시정지 해제 후 업데이트 창
+	open_panel(update)

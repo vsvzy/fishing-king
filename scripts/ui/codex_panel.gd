@@ -62,8 +62,8 @@ func refresh() -> void:
 			if GameState.codex.has(id):
 				found += 1
 		parts.append("%s %d/%d" % [s.display_name, found, s.fish_ids.size()])
-	_summary.text = "수집률 %d / %d (%d%%)   ·   %s" % [GameState.codex.size(), total,
-		int(GameState.codex_ratio() * 100), "  ".join(parts)]
+	_summary.text = "수집률 %d / %d (%d%%)  ·  대물 %d / %d   ·   %s" % [GameState.codex.size(), total,
+		int(GameState.codex_ratio() * 100), GameState.trophy_count(), total, "  ".join(parts)]
 
 	var rw := PackedStringArray()
 	for i in GameState.CODEX_REWARDS.size():
@@ -72,7 +72,9 @@ func refresh() -> void:
 		if r[2] != "":
 			txt += " + " + FishDatabase.get_rod(r[2]).display_name
 		rw.append(("✔ " if i in GameState.codex_rewards_claimed else "· ") + txt)
-	_rewards.text = "수집 보상\n" + "\n".join(rw)
+	rw.append(("✔ " if GameState.trophy_master_claimed else "· ") + "모든 어종 대물 (%d/%d): %s" % [
+		GameState.trophy_count(), total, UIKit.money(GameState.TROPHY_MASTER_REWARD)])
+	_rewards.text = "수집 보상\n" + "\n".join(rw) + "\n\n총 %d마리 낚음 · 최고 연속 %d마리" % [GameState.total_caught, GameState.best_streak]
 
 	UIKit.clear(_grid)
 	for f in FishDatabase.fish_sorted():

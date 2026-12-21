@@ -25,6 +25,8 @@ const TIER_NAMES := ["기본", "일반", "고급", "희귀", "전설", "신화"]
 @export var rod_color: Color = Color(0.7, 0.55, 0.3)
 @export var accent_color: Color = Color(0.3, 0.2, 0.1)
 @export var glow: bool = false
+## 다른 낚싯대와 성능이 같은 외형 스킨이면 그 낚싯대 id (상점에 "스킨"으로 표시)
+@export var skin_of: String = ""
 
 
 func tier_name() -> String:
