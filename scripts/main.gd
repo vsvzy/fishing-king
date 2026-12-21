@@ -36,6 +36,9 @@ func _ready() -> void:
 	else:
 		GameState.toast.emit("낚시왕에 오신 걸 환영해요! 부두 끝이나 물가에서 E 를 눌러 낚시를 시작하세요.")
 		SaveManager.save_game()
+	# 내보낸 exe 로 실행했을 때만 시작하자마자 새 버전 확인
+	if Updater.can_self_update():
+		Updater.check()
 
 
 func _load_spot(spot: SpotData) -> void:

@@ -11,6 +11,7 @@ var codex: CodexPanel
 var travel: TravelPanel
 var result: ResultPanel
 var pause: PausePanel
+var update: UpdatePanel
 var _panels: Array[BasePanel] = []
 
 var _root: Control
@@ -55,6 +56,7 @@ func setup(p: Player, f: FishingController) -> void:
 	GameState.toast.connect(show_toast)
 	fishing.message.connect(show_message)
 	fishing.fish_caught.connect(_on_fish_caught)
+	Updater.update_available.connect(_on_update_available)
 	_update_hud()
 
 
@@ -165,7 +167,8 @@ func _build_panels() -> void:
 	result = ResultPanel.new()
 	pause = PausePanel.new()
 	pause.player = player
-	_panels = [bag, shop, codex, travel, result, pause]
+	update = UpdatePanel.new()
+	_panels = [bag, shop, codex, travel, result, pause, update]
 	for p in _panels:
 		_root.add_child(p)
 		p.closed.connect(_on_panel_closed.bind(p))
@@ -345,3 +348,15 @@ func _on_panel_closed(p: BasePanel) -> void:
 func _set_open(v: bool) -> void:
 	GameState.ui_open = v
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if v else Input.MOUSE_MODE_CAPTURED
+
+
+# ------------------------------------------------------------------ 업데이트
+
+func _on_update_available(info: Dictionary) -> void:
+	# 낚시 중이거나 다른 창이 열려 있으면 방해하지 않고 알림만
+	if fishing.busy() or (any_open() and not pause.visible):
+		show_toast("새 버전 v%s 이 나왔어요! Esc 메뉴의 '업데이트 확인'에서 설치할 수 있어요." % info.version)
+		return
+	if pause.visible:
+		pause.close()   # 일시정지 해제 후 업데이트 창
+	open_panel(update)

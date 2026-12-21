@@ -83,6 +83,11 @@ func _run() -> void:
 	fishing.exit()
 	await create_timer(1.0).timeout
 	await _shot("7_night_lake.png")
+	var upd = root.get_node("Updater")
+	upd.latest = {"version": "0.3.0", "notes": "## 새 기능\n- 새 낚시터: 안개 계곡\n- 물고기 6종 추가\n\n## 수정\n- 결과 창 버튼 위치", "page": upd.RELEASES_PAGE, "asset_url": "x", "size": 37637269}
+	main.ui._on_update_available(upd.latest)
+	await _shot("8_update.png")
+	main.ui.update.close()
 	save.delete_save()
 	for p in [save.save_path, save.save_path + ".bak"]:
 		if FileAccess.file_exists(p):

@@ -262,6 +262,38 @@ func _run() -> void:
 	else:
 		_check(false, "완벽한 챔질 테스트용 입질이 오지 않음 (state %d, 위치 %s)" % [fishing.state, main.world.interaction_at(player.global_position)])
 
+	print("== 자동 업데이트")
+	var upd = root.get_node("Updater")
+	_check(upd.compare_versions("v0.10.0", "0.9.9") == 1 and upd.compare_versions("0.2.0", "v0.2") == 0 \
+		and upd.compare_versions("0.2.0", "0.2.1") == -1, "버전 비교 (0.10.0 > 0.9.9)")
+	_check(upd.current_version() != "0.0.0", "현재 버전 v%s" % upd.current_version())
+	_check(not upd.can_self_update(), "에디터/테스트 실행에서는 스스로 교체하지 않음")
+	# 가짜 exe 로 교체 과정 점검
+	var dir := ProjectSettings.globalize_path("user://updater_test")
+	DirAccess.make_dir_recursive_absolute(dir)
+	var target := dir.path_join("FishingKing.exe")
+	var old_f := FileAccess.open(target, FileAccess.WRITE)
+	old_f.store_string("OLD")
+	old_f.close()
+	var zip_path := dir.path_join("update.zip")
+	var packer := ZIPPacker.new()
+	packer.open(zip_path)
+	packer.start_file("FishingKing.exe")
+	var new_bytes := PackedByteArray()
+	new_bytes.resize(2 * 1024 * 1024)
+	new_bytes.fill(7)
+	packer.write_file(new_bytes)
+	packer.close_file()
+	packer.close()
+	var err: String = upd.install_zip(zip_path, target)
+	_check(err == "", "zip 에서 exe 교체 성공 %s" % err)
+	_check(FileAccess.get_file_as_bytes(target).size() == new_bytes.size(), "새 exe 로 바뀜")
+	_check(FileAccess.get_file_as_string(target + ".old") == "OLD", "이전 exe 는 .old 로 남음 (다음 실행 때 삭제)")
+	_check(upd.install_zip(dir.path_join("없음.zip"), target) != "", "깨진/없는 zip 이면 실패하고 그대로 둠")
+	for p in [target, target + ".old", zip_path]:
+		DirAccess.remove_absolute(p)
+	DirAccess.remove_absolute(dir)
+
 	save.delete_save()
 	for p in [save.save_path, save.save_path + ".bak"]:
 		if FileAccess.file_exists(p):

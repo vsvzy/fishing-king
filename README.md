@@ -60,6 +60,7 @@ Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tools/bal
 Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tools/smoke_test.gd    # 전체 흐름 자동 점검 (테스트용 세이브를 따로 써서 실제 세이브는 그대로)
 Godot_v4.8-stable_win64_console.exe --path . --script res://tools/screenshots.gd               # .shots/ 에 스크린샷
 Godot_v4.8-stable_win64_console.exe --path . --script res://tools/character_shots.gd           # .shots/char_*.png 캐릭터 앞/옆/뒤/걷기/낚시 자세
+Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tools/updater_check.gd    # GitHub 최신 릴리스 확인 (설치 안 함)
 Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tools/export_sounds.gd # .shots/sounds/ 에 효과음 WAV + 음량 점검
 ```
 `tools/generate_data.gd` 는 초기 데이터를 만든 도구이며, 다시 실행하면 data/ 의 수정 내용을 덮어쓴다.
@@ -73,6 +74,19 @@ Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tools/exp
 - 실제 3D 모델(CC0 에셋) 교체, 필요하면 합성음을 실제 녹음 효과음으로 교체
 - 허브 마을 씬, 수족관 전시
 
+
+## 자동 업데이트
+게임(exe)은 시작할 때 GitHub 의 최신 Release 를 확인하고, 새 버전이 있으면 창을 띄운다.
+'지금 업데이트' → zip 다운로드 → exe 교체 → 저장 후 자동 재시작. Esc 메뉴의 '업데이트 확인' 으로 직접 확인할 수도 있다.
+(게임 폴더에 쓰기 권한이 없으면 다운로드 페이지를 열어 준다. 코드: `scripts/autoload/updater.gd`)
+
+**새 버전 내기**: 태그만 올리면 GitHub Actions(`.github/workflows/release.yml`)가 점검 → exe 빌드 → Release 업로드까지 한다.
+```
+git tag v0.3.0
+git push origin v0.3.0
+```
+버전 번호는 태그에서 가져온다 (`project.godot` 의 `config/version` 은 로컬 실행용).
+v0.1.0 에는 업데이트 기능이 없어서 v0.2.0 은 한 번 직접 받아야 하고, 그 뒤부터 자동으로 업데이트된다.
 ## exe 다시 만들기
 ```
 Godot_v4.8-stable_win64_console.exe --headless --path . --export-release "Windows Desktop" build/windows/FishingKing.exe
