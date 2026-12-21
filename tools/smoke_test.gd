@@ -89,61 +89,80 @@ func _run() -> void:
 	await create_timer(2.0).timeout
 	_check(main.world.find_children("", "CPUParticles3D", true, false).is_empty(), "파티클은 끝나면 자동 삭제")
 
-	print("== 좌클릭 던지기 (거리 = 카메라 높이)")
-	fishing.enter()
-	var pitch0: float = player.cam_pitch.rotation.x
-	player.cam_pitch.rotation.x = deg_to_rad(20)
-	_check(is_equal_approx(fishing.aim_power(), 1.0), "수평선 위를 보면 가장 멀리")
-	player.cam_pitch.rotation.x = deg_to_rad(-60)
-	_check(is_equal_approx(fishing.aim_power(), 0.15), "발밑을 보면 가장 가까이")
-	player.cam_pitch.rotation.x = pitch0
-	await _frames(2)
-	_check(fishing.can_cast_here() and fishing._marker.visible, "물을 보면 떨어질 자리에 고리 표시")
-	player.cam_yaw.rotation.y = PI   # 뒤(땅) 보기
-	await _frames(2)
-	_check(not fishing.can_cast_here() and not fishing._marker.visible, "땅을 보면 고리 숨김")
-	fishing._start_cast()
-	_check(fishing.state == 1, "땅 쪽으로는 안 던짐")
-	player.cam_yaw.rotation.y = 0.0
-	await _frames(2)
-	Input.action_press("reel")
-	await _frames(2)
-	Input.action_release("reel")
-	_check(fishing.state == 1, "마우스가 잡혀 있지 않을 때(창 닫은 직후 등) 클릭은 무시")
+	print("== 좌클릭 꾹 → 힘 조절 → 떼서 던지기 (E 없이)")
+	fishing.exit()
+	player.teleport(Vector3(0, 1.0, -10))
+	await create_timer(0.6).timeout   # 부두에 내려앉을 때까지
+	_check(fishing.state == 0 and fishing.water_ahead(), "낚시 모드가 아니어도 물 쪽이면 던질 수 있음")
+	fishing._handle_hold(0.1, true)
+	_check(not fishing.is_charging(), "스치는 클릭(0.15초 미만)은 힘 모으기 시작 안 함")
+	fishing._handle_hold(0.016, false)
+	_check(fishing.state == 0, "짧게 누르고 떼면 안 던짐")
+	# 힘이 왔다 갔다 하는지
+	fishing._handle_hold(0.15, true)
+	var seen := []
+	for i in 30:
+		fishing._handle_hold(0.1, true)
+		seen.append(fishing.cast_power)
+	_check(fishing.is_charging() and fishing.state == 0, "누르고 있는 동안은 안 던짐")
+	_check(seen.max() > 0.95 and seen.min() < 0.05 and seen.find(seen.max()) < seen.size() - 1, "힘이 0~100% 를 오르내림")
+	fishing._update_aim_marker()
+	_check(fishing._marker.visible, "모으는 동안 떨어질 자리 고리 표시")
+	# 원하는 힘에서 떼기: 0.5 근처에서 멈춘다
+	fishing._cancel_charge()
+	fishing._handle_hold(0.15, true)
+	fishing._handle_hold(0.5 / fishing.CHARGE_SPEED, true)
+	var p_release: float = fishing.cast_power
+	fishing._handle_hold(0.016, false)
+	_check(fishing.state == 3 and player.fishing_mode, "떼는 순간 낚시 모드로 던짐")
+	_check(absf(p_release - 0.5) < 0.05 and is_equal_approx(fishing.cast_power, p_release), "뗀 순간의 힘(%.2f)으로 던짐" % p_release)
+	var dist: float = Vector2(fishing._cast_target.x - player.global_position.x, fishing._cast_target.z - player.global_position.z).length()
+	_check(absf(dist - lerpf(fishing.MIN_CAST, fishing.MAX_CAST, p_release)) < 0.5, "힘에 맞는 거리 (%.1fm)" % dist)
+	await _wait_state(fishing, 4)
+	fishing._start_reel_in()
+	await _wait_state(fishing, 1)
+	# 걸어가면 낚시 끝
 	Input.action_press("move_forward")
 	await _frames(2)
 	Input.action_release("move_forward")
-	_check(fishing.state == 0 and not player.fishing_mode, "낚시 대기 중 걸어가면 낚시 끝 (E 필요 없음)")
-	player.teleport(Vector3(0, 1.0, -10))
-	await _frames(3)
-
-	await create_timer(0.6).timeout   # 부두에 내려앉을 때까지
-	print("== E 없이 좌클릭 꾹 → 바로 던지기")
-	_check(fishing.state == 0, "낚시 모드가 아닌 상태에서 시작")
-	fishing._handle_hold(0.1, true)
-	fishing._update_aim_marker()
-	_check(fishing.state == 0 and fishing.hold_ratio() > 0.0 and fishing._marker.visible, "누르는 중: 아직 안 던지고 고리 표시")
+	_check(fishing.state == 0 and not player.fishing_mode, "낚시 대기 중 걸어가면 낚시 끝")
+	# 걸으면서 힘 모으기: 이동은 막히지 않는다
+	player.teleport(Vector3(0, 1.0, -6))
+	await create_timer(0.5).timeout
+	fishing._handle_hold(0.15, true)
+	fishing._handle_hold(0.3, true)
+	_check(fishing.is_charging() and not player.fishing_mode, "힘 모으는 동안에도 걸을 수 있음 (낚시 모드 아님)")
 	fishing._handle_hold(0.016, false)
-	_check(fishing.hold_ratio() == 0.0, "짧게 누르고 떼면 안 던짐")
-	fishing._handle_hold(0.1, true)
-	fishing._handle_hold(0.2, true)
-	_check(fishing.state == 3 and player.fishing_mode, "0.25초 꾹 누르면 낚시 모드로 바로 던짐")
+	_check(fishing.state == 3, "걷다가 떼도 던짐")
 	await _wait_state(fishing, 4)
 	fishing._start_reel_in()
 	await _wait_state(fishing, 1)
 	fishing.exit()
+	# 던질 수 없는 경우
+	player.teleport(Vector3(0, 1.0, -10))
+	await create_timer(0.5).timeout
 	player.cam_yaw.rotation.y = PI   # 땅 쪽
-	await _frames(2)
-	fishing._handle_hold(0.5, true)
-	_check(fishing.state == 0, "땅을 보고 누르면 안 던짐")
+	fishing._handle_hold(0.15, true)
+	fishing._handle_hold(0.3, true)
+	fishing._handle_hold(0.016, false)
+	_check(fishing.state == 0 and not fishing.water_ahead(), "땅을 보고 떼면 안 던짐")
 	player.cam_yaw.rotation.y = 0.0
 	player.teleport(main.world.SHOP_POS + Vector3(0, 0.7, 1.0))
-	await _frames(3)
-	fishing._handle_hold(0.5, true)
+	await create_timer(0.5).timeout
+	fishing._handle_hold(0.15, true)
+	fishing._handle_hold(0.3, true)
+	_check(not fishing.is_charging(), "상점 앞에서는 힘 모으기 안 함")
+	fishing._handle_hold(0.016, false)
 	_check(fishing.state == 0, "상점 앞에서는 안 던짐")
+	fishing._handle_hold(0.15, true)
+	fishing._handle_hold(0.3, true)
+	Input.action_press("reel")
+	await _frames(2)
+	Input.action_release("reel")
+	_check(fishing.state == 0, "마우스가 잡혀 있지 않을 때(창 닫은 직후 등) 클릭은 무시")
 	player.teleport(Vector3(0, 1.0, -10))
-	await _frames(3)
-	fishing.exit()
+	await create_timer(0.5).timeout
+	fishing.enter()
 
 	print("== 실패 케이스")
 	fishing._start_cast()

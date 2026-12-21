@@ -39,7 +39,7 @@ func _init() -> void:
 	body.add_child(UIKit.button("저장하고 종료", _on_quit))
 	_update_btn = UIKit.button("업데이트 확인", _on_check_update)
 	body.add_child(_update_btn)
-	body.add_child(UIKit.label("조작: WASD 이동 · Shift 달리기 · 마우스 시점\nE 상점/이동 · Tab 가방 · C 도감\n낚시: 물 보고 좌클릭 꾹→던지기(위로 보면 멀리), 찌가 잠기면 클릭,\n클릭 유지로 감기 · 돌진 반대 방향키(A/D)로 버티기", 14, UIKit.MUTED))
+	body.add_child(UIKit.label("조작: WASD 이동 · Shift 달리기 · 마우스 시점\nE 상점/이동 · Tab 가방 · C 도감\n낚시: 좌클릭 꾹→힘 조절→떼서 던지기(걸으면서도), 찌가 잠기면 클릭,\n클릭 유지로 감기 · 돌진 반대 방향키(A/D)로 버티기", 14, UIKit.MUTED))
 
 
 func refresh() -> void:
