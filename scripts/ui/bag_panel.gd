@@ -48,7 +48,7 @@ func refresh() -> void:
 
 	UIKit.clear(_fish_list)
 	if GameState.inventory.is_empty():
-		_fish_list.add_child(UIKit.label("아직 잡은 물고기가 없어요. 부두나 물가에서 E 키로 낚시를 시작하세요!", 16, UIKit.MUTED))
+		_fish_list.add_child(UIKit.label("아직 잡은 물고기가 없어요. 물 쪽을 보고 좌클릭을 꾹 눌러 던져 보세요!", 16, UIKit.MUTED))
 	var live_uid := -1
 	if GameState.equipped_bait.begins_with("live:"):
 		live_uid = int(GameState.equipped_bait.substr(5))
