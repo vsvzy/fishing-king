@@ -17,12 +17,11 @@ const MAX_CAST := 24.0
 ## 판정 시간 중 이 비율 안에 챔질하면 '완벽한 챔질'
 const PERFECT_HOOK_RATIO := 0.35
 const PERFECT_HOOK_BONUS := 0.12
-## 카메라 상하 각도(도) → 던지는 거리: 이 각도 이하면 가장 가까이, 이상이면 가장 멀리
-const AIM_PITCH_NEAR := -50.0
-const AIM_PITCH_FAR := 5.0
 const INPUT_BLOCK_TIME := 0.2
-## 좌클릭을 이만큼 꾹 누르면 던진다 (스치는 클릭으로는 안 던지게)
-const HOLD_TO_CAST := 0.25
+## 이만큼 꾹 눌러야 힘 모으기 시작 (스치는 클릭으로는 안 던지게)
+const CHARGE_DELAY := 0.15
+## 힘 게이지가 오르내리는 속도 (1초에 0→100% 의 0.9배)
+const CHARGE_SPEED := 0.9
 
 var player: Player
 var world: World
@@ -36,6 +35,7 @@ var _rng := RandomNumberGenerator.new()
 var _input_block := 0.0
 var _armed := false
 var _hold_t := 0.0
+var _charging := false
 var _marker: MeshInstance3D
 var _wait := 0.0
 var _nibble_cooldown := 0.0
@@ -187,6 +187,7 @@ func _process(delta: float) -> void:
 	if GameState.ui_open or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		_input_block = INPUT_BLOCK_TIME
 		_armed = false
+		_cancel_charge()   # 창이 열리면 모으던 힘은 취소 (던지지 않음)
 	else:
 		_input_block = maxf(0.0, _input_block - delta)
 	var input_ok := _input_block <= 0.0
@@ -208,7 +209,7 @@ func _process(delta: float) -> void:
 
 	match state:
 		State.READY:
-			if _hold_t <= 0.0:
+			if not _charging:
 				player.rod_pivot.rotation.x = lerpf(player.rod_pivot.rotation.x, 0.0, 8.0 * delta)
 			# 걸어가면 낚시 끝 (E 를 누르지 않아도 된다)
 			if not GameState.ui_open and Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() > 0.3:
@@ -254,38 +255,54 @@ func _process(delta: float) -> void:
 	_update_line()
 
 
-## 좌클릭을 꾹 누르면(HOLD_TO_CAST 초) 낚싯대를 던진다. 낚시 모드가 아니어도(E 없이) 물을 보고 있으면 바로 던진다.
-## 누르는 동안 낚싯대를 뒤로 젖히고, 떨어질 자리에 고리가 보인다.
+## 좌클릭을 꾹 누르면 던지는 힘이 0~100% 를 왔다 갔다 하고, 떼는 순간의 힘으로 던진다.
+## E 없이, 걸어 다니면서도 할 수 있다 (누르는 동안 계속 이동 가능, 던지는 순간 멈춰 선다).
+## 스치는 클릭(CHARGE_DELAY 미만)은 무시한다.
 func _handle_hold(delta: float, holding: bool) -> void:
-	cast_power = aim_power()
-	var ok := holding and can_cast_here() and not GameState.ui_open
+	var allowed := not GameState.ui_open
 	if state == State.IDLE:
-		ok = ok and player.is_on_floor() and world.interaction_at(player.global_position) not in ["shop", "travel"]
-	if not ok:
-		_hold_t = 0.0
-		if state == State.IDLE:
-			player.rod_pivot.rotation.x = lerpf(player.rod_pivot.rotation.x, 0.0, 8.0 * delta)
+		allowed = allowed and world.interaction_at(player.global_position) not in ["shop", "travel"]
+	if holding and allowed:
+		_hold_t += delta
+		if _hold_t >= CHARGE_DELAY:
+			_charging = true
+			cast_power = pingpong((_hold_t - CHARGE_DELAY) * CHARGE_SPEED, 1.0)
+			player.rod_pivot.rotation.x = lerpf(player.rod_pivot.rotation.x, 0.25 + 0.5 * cast_power, 14.0 * delta)
 		return
-	_hold_t += delta
-	var r := clampf(_hold_t / HOLD_TO_CAST, 0.0, 1.0)
-	player.rod_pivot.rotation.x = lerpf(player.rod_pivot.rotation.x, 0.7 * r, 14.0 * delta)
-	if _hold_t >= HOLD_TO_CAST:
-		_hold_t = 0.0
-		_armed = false
+	if not holding and _charging and allowed:
+		# 뗐다 → 지금 힘으로 던지기
+		_cancel_charge()
+		if not can_cast_here():
+			message.emit("물 쪽을 보고 던지세요!")
+			Sfx.play("error", 1.0, -8.0)
+			return
 		if state == State.IDLE:
 			enter()
 		_start_cast()
+		return
+	_cancel_charge()
+	if state == State.IDLE:
+		player.rod_pivot.rotation.x = lerpf(player.rod_pivot.rotation.x, 0.0, 8.0 * delta)
 
 
-## 꾹 누르는 정도 0~1 (UI 표시용)
-func hold_ratio() -> float:
-	return clampf(_hold_t / HOLD_TO_CAST, 0.0, 1.0)
+func _cancel_charge() -> void:
+	_hold_t = 0.0
+	_charging = false
 
 
-## 카메라를 수평선 쪽으로 들수록 멀리(1.0), 발밑을 볼수록 가까이(0.15)
-func aim_power() -> float:
-	var t := inverse_lerp(deg_to_rad(AIM_PITCH_NEAR), deg_to_rad(AIM_PITCH_FAR), player.cam_pitch.rotation.x)
-	return lerpf(0.15, 1.0, clampf(t, 0.0, 1.0))
+## 힘을 모으는 중인지 (UI 표시용)
+func is_charging() -> bool:
+	return _charging
+
+
+## 지금 보는 방향으로 던질 수 있는 물이 있는지 (가까이~멀리 중 어디든)
+func water_ahead() -> bool:
+	for p in [0.0, 0.5, 1.0]:
+		var target := player.global_position + player.aim_direction() * lerpf(MIN_CAST, MAX_CAST, p)
+		target.y = 0.0
+		if world.is_water(target):
+			return true
+	return false
 
 
 func cast_target() -> Vector3:
@@ -296,9 +313,8 @@ func cast_target() -> Vector3:
 
 ## 던지기 전: 찌가 떨어질 자리에 물결 고리 표시 (물이 아니면 숨김)
 func _update_aim_marker() -> void:
-	# 낚시 대기 중엔 항상, 걸어 다닐 땐 좌클릭을 누르고 있을 때만
-	var show := state == State.READY or (state == State.IDLE and _hold_t > 0.0)
-	if not show or GameState.ui_open:
+	# 힘을 모으는 동안만: 지금 떼면 떨어질 자리
+	if not _charging or GameState.ui_open:
 		_marker.visible = false
 		return
 	var target := cast_target()

@@ -116,7 +116,7 @@ func _build_fishing_ui() -> void:
 	_cast_box.offset_right = 200
 	_cast_box.offset_top = -190
 	_cast_box.offset_bottom = -130
-	_cast_box.add_child(UIKit.label("던지는 거리  (마우스 위: 멀리 · 아래: 가까이)", 15))
+	_cast_box.add_child(UIKit.label("던지는 힘  (원하는 만큼 찼을 때 떼면 던져요 · 멀리 던질수록 조금 더 큰 물고기)", 15))
 	_cast_bar = UIKit.bar(UIKit.GOOD, 24)
 	_cast_box.add_child(_cast_bar)
 	_cast_box.visible = false
@@ -213,8 +213,8 @@ func _process(delta: float) -> void:
 		_message.modulate.a = clampf(_message_t, 0.0, 1.0)
 
 	var st := fishing.state
-	var idle_hold := st == FishingController.State.IDLE and fishing.hold_ratio() > 0.0
-	_cast_box.visible = (st == FishingController.State.READY or idle_hold) and not GameState.ui_open
+	var charging := fishing.is_charging()
+	_cast_box.visible = charging and not GameState.ui_open
 	if _cast_box.visible:
 		_cast_bar.value = fishing.cast_power
 	_bite_label.visible = st == FishingController.State.BITE
@@ -257,13 +257,17 @@ func _prompt_text() -> String:
 			match player.world_interaction:
 				"shop": return "[E] 상점 열기"
 				"travel": return "[E] 낚시터 이동"
-			if fishing.can_cast_here():
-				return "좌클릭 꾹: 낚싯대 던지기"
+			if fishing.is_charging():
+				return "떼면 던져요!"
+			if fishing.water_ahead():
+				return "좌클릭 꾹 → 힘 조절 → 떼면 던지기 (걸으면서도 돼요)"
 			return ""
 		FishingController.State.READY:
-			if not fishing.can_cast_here():
+			if fishing.is_charging():
+				return "떼면 던져요!"
+			if not fishing.water_ahead():
 				return "물 쪽을 바라보세요  ·  걸어가면 낚시 끝"
-			return "좌클릭 꾹: 던지기 (고리가 찌가 떨어질 자리)  ·  걸어가면 낚시 끝"
+			return "좌클릭 꾹 → 힘 조절 → 떼면 던지기  ·  걸어가면 낚시 끝"
 		FishingController.State.WAITING:
 			return "입질을 기다리는 중... 찌가 '쑥' 잠기면 클릭! (톡톡은 가짜)"
 		FishingController.State.BITE:

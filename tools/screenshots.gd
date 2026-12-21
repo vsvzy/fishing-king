@@ -35,9 +35,25 @@ func _run() -> void:
 	var fishing = main.fishing
 	player.teleport(Vector3(0, 1.0, -10))
 	await create_timer(0.5).timeout
-	fishing.enter()
+	# 좌클릭 꾹: 힘 게이지 + 떨어질 자리 고리 (실제 입력으로 누르고 있는 상태)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	await create_timer(0.3).timeout
-	await _shot("1b_aim.png")   # 던지기 전: 떨어질 자리 고리 + 거리 게이지
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	Input.parse_input_event(click)   # 실제 마우스 누르기처럼 입력 이벤트로
+	await create_timer(0.85).timeout
+	await _shot("1b_aim.png", 0.0)
+	var unclick := InputEventMouseButton.new()
+	unclick.button_index = MOUSE_BUTTON_LEFT
+	unclick.pressed = false
+	Input.parse_input_event(unclick)
+	await create_timer(0.1).timeout
+	while fishing.state != 4 and fishing.state != 0:
+		await create_timer(0.05).timeout
+	fishing._start_reel_in()
+	while fishing.state != 1:
+		await create_timer(0.05).timeout
 	fishing.cast_power = 0.7
 	fishing._start_cast()
 	while fishing.state != 4:
