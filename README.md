@@ -47,9 +47,9 @@ scripts/
   autoload/      FishDatabase(데이터 로드), GameState(진행), Economy(시세·거래), SaveManager(user://save.json)
   fishing/       CatchRoller(어종·크기·대물 결정), FishingMinigame(손맛 로직), FishingController(상태머신), FishModel
   world/         World (낚시터 생성, 낮/밤, 비)
-  player/        Player (3인칭 이동·카메라·낚싯대 외형)
+  player/        Player (3인칭 이동·카메라·낚싯대), HumanModel (관절 캐릭터 + 걷기/점프/숨쉬기/눈 깜빡임, 팔 IK 로 낚싯대 잡기)
   ui/            GameUI(HUD) + 가방/상점/도감/이동/결과/일시정지 창
-tools/           generate_data.gd, balance_sim.gd, smoke_test.gd, screenshots.gd
+tools/           generate_data.gd, balance_sim.gd, smoke_test.gd, screenshots.gd, character_shots.gd
 ```
 
 `smoke_test` 는 push / PR 마다 GitHub Actions (`.github/workflows/test.yml`) 에서 자동으로 돌아간다.
@@ -59,6 +59,7 @@ tools/           generate_data.gd, balance_sim.gd, smoke_test.gd, screenshots.gd
 Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tools/balance_sim.gd   # 확률·미니게임 밸런스
 Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tools/smoke_test.gd    # 전체 흐름 자동 점검 (테스트용 세이브를 따로 써서 실제 세이브는 그대로)
 Godot_v4.8-stable_win64_console.exe --path . --script res://tools/screenshots.gd               # .shots/ 에 스크린샷
+Godot_v4.8-stable_win64_console.exe --path . --script res://tools/character_shots.gd           # .shots/char_*.png 캐릭터 앞/옆/뒤/걷기/낚시 자세
 Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tools/export_sounds.gd # .shots/sounds/ 에 효과음 WAV + 음량 점검
 ```
 `tools/generate_data.gd` 는 초기 데이터를 만든 도구이며, 다시 실행하면 data/ 의 수정 내용을 덮어쓴다.
