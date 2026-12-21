@@ -213,7 +213,8 @@ func _process(delta: float) -> void:
 		_message.modulate.a = clampf(_message_t, 0.0, 1.0)
 
 	var st := fishing.state
-	_cast_box.visible = st == FishingController.State.READY and not GameState.ui_open
+	var idle_hold := st == FishingController.State.IDLE and fishing.hold_ratio() > 0.0
+	_cast_box.visible = (st == FishingController.State.READY or idle_hold) and not GameState.ui_open
 	if _cast_box.visible:
 		_cast_bar.value = fishing.cast_power
 	_bite_label.visible = st == FishingController.State.BITE
@@ -256,12 +257,13 @@ func _prompt_text() -> String:
 			match player.world_interaction:
 				"shop": return "[E] 상점 열기"
 				"travel": return "[E] 낚시터 이동"
-				"fish": return "[E] 낚시 시작"
+			if fishing.can_cast_here():
+				return "좌클릭 꾹: 낚싯대 던지기"
 			return ""
 		FishingController.State.READY:
 			if not fishing.can_cast_here():
-				return "물 쪽을 바라보세요  ·  [E] 낚시 그만"
-			return "좌클릭으로 던지기 (고리가 찌가 떨어질 자리)  ·  [E] 낚시 그만"
+				return "물 쪽을 바라보세요  ·  걸어가면 낚시 끝"
+			return "좌클릭 꾹: 던지기 (고리가 찌가 떨어질 자리)  ·  걸어가면 낚시 끝"
 		FishingController.State.WAITING:
 			return "입질을 기다리는 중... 찌가 '쑥' 잠기면 클릭! (톡톡은 가짜)"
 		FishingController.State.BITE:
