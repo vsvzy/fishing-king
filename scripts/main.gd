@@ -29,7 +29,9 @@ func _ready() -> void:
 	GameState.spot_changed.connect(_load_spot)
 	_load_spot(GameState.get_spot())
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	if SaveManager.loaded_existing:
+	if SaveManager.restored_from_backup:
+		GameState.toast.emit("세이브 파일이 손상되어 직전 백업에서 불러왔어요. (%s)" % GameState.time_text())
+	elif SaveManager.loaded_existing:
 		GameState.toast.emit("다시 오신 걸 환영해요! (%s)" % GameState.time_text())
 	else:
 		GameState.toast.emit("낚시왕에 오신 걸 환영해요! 부두 끝이나 물가에서 E 를 눌러 낚시를 시작하세요.")

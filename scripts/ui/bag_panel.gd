@@ -58,7 +58,7 @@ func refresh() -> void:
 		var f := FishDatabase.get_fish(e.fish_id)
 		var title := "%s  [%s]%s%s" % [f.display_name, f.rarity_name(),
 			"  ★대물" if e.trophy else "", "  (구매)" if e.bought else ""]
-		var sub := "%.1fcm · %.2fkg · 현재 시세로 %s" % [e.length, e.weight, UIKit.money(Economy.sell_price(e))]
+		var sub := "%.1fcm · %.2fkg · %s · 현재 시세로 %s" % [e.length, e.weight, GameState.freshness_text(e), UIKit.money(Economy.sell_price(e))]
 		var uid := int(e.uid)
 		var btn: Button
 		if uid == live_uid:

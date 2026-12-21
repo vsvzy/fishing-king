@@ -21,6 +21,16 @@
 **낚시**: 클릭 길게 → 놓아서 던지기 → 찌가 *쑥* 잠기면 클릭 (톡톡은 가짜 입질) →
 클릭 유지로 감기 · 장력이 빨개지면 떼기 · 물고기가 돌진하면 **반대 방향키(A/D)** 로 버티기.
 작은 물고기는 금방 잡히고, 크고 무거운 물고기일수록 챔질 시간이 짧고 돌진이 강해진다.
+찌가 잠기자마자 챔질하면 **완벽한 챔질**: 포획 게이지가 조금 찬 채로 시작한다. 손맛 중에는 물고기 힘 게이지로 얼마나 지쳤는지 보인다.
+
+**진행**
+- **연속 낚시**: 놓치지 않고 연속으로 잡을수록 행운 +0.02 (최대 +0.1). 놓치면 초기화.
+- **신선도**: 잡은 날 100%, 하루 지날 때마다 판매가 -15% (최저 50%). 대물은 박제라 상하지 않는다.
+- **시세**: 매일 아침 바뀌고, 세이브마다 다르다.
+- **오늘의 의뢰** (상점 탭): 매일 3건. 조건 길이 이상인 물고기를 납품하면 시세보다 후한 보상. 산 물고기는 안 받는다.
+- **가방이 꽉 찼을 때**: 가방의 가장 싼 물고기와 바꾸기 / 바로 팔기 / 놓아주기 중에서 고른다 (그냥 닫으면 바로 팔기).
+- **최종 목표**: 도감 100% → 마스터 낚싯대, 그다음 모든 어종의 대물 → 200,000원.
+- **저장**: 임시 파일에 쓴 뒤 교체하고, 직전 세이브를 `save.json.bak` 으로 남긴다. 세이브가 깨지면 백업에서 불러오고, 깨진 파일은 `save.json.corrupt` 로 보관한다.
 
 **소리**: 효과음과 환경음(물결·빗소리·밤 풀벌레)은 모두 `scripts/autoload/sfx.gd` 가 시작할 때 코드로 합성한다 (외부 파일 없음).
 실제 녹음 파일로 바꾸려면 `_streams["splash"] = load("res://assets/sounds/splash.wav")` 처럼 교체하면 된다. 음량은 Esc 메뉴에서 조절.
@@ -42,16 +52,19 @@ scripts/
 tools/           generate_data.gd, balance_sim.gd, smoke_test.gd, screenshots.gd
 ```
 
+`smoke_test` 는 push / PR 마다 GitHub Actions (`.github/workflows/test.yml`) 에서 자동으로 돌아간다.
+
 ## 도구 (콘솔 실행 파일 사용)
 ```
 Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tools/balance_sim.gd   # 확률·미니게임 밸런스
-Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tools/smoke_test.gd    # 전체 흐름 자동 점검 (세이브 초기화됨!)
+Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tools/smoke_test.gd    # 전체 흐름 자동 점검 (테스트용 세이브를 따로 써서 실제 세이브는 그대로)
 Godot_v4.8-stable_win64_console.exe --path . --script res://tools/screenshots.gd               # .shots/ 에 스크린샷
 Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tools/export_sounds.gd # .shots/sounds/ 에 효과음 WAV + 음량 점검
 ```
 `tools/generate_data.gd` 는 초기 데이터를 만든 도구이며, 다시 실행하면 data/ 의 수정 내용을 덮어쓴다.
 
 ## 밸런스 (balance_sim 결과)
+- 생미끼: 파워 +0.3 (+등급당 0.1). 예전 +0.6 은 피라미 한 마리가 4,000원짜리 프로 낚싯대와 같아서 낮췄다.
 - 낚싯대 등급이 오를수록: 호수 대물 비율 5.6% → 19%, 희귀 이상 비율 ↑
 - 봇 성공률: 작은 물고기 ~100% / 잉어 대물: 대나무 66% → 카본 99% / 참다랑어 대물: 대나무 0% → 황금 35% → 용골 53%
 
@@ -60,5 +73,7 @@ Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tools/exp
 - 허브 마을 씬, 수족관 전시
 
 ## exe 다시 만들기
-```n Godot_v4.8-stable_win64_console.exe --headless --path . --export-release "Windows Desktop" build/windows/FishingKing.exe
-```n(Godot 4.8 내보내기 템플릿 필요. exe는 100MB 가까이 되어 저장소가 아니라 Releases 에 올린다)
+```
+Godot_v4.8-stable_win64_console.exe --headless --path . --export-release "Windows Desktop" build/windows/FishingKing.exe
+```
+(Godot 4.8 내보내기 템플릿 필요. exe는 100MB 가까이 되어 저장소가 아니라 Releases 에 올린다)

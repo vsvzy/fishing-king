@@ -4,6 +4,7 @@ extends BasePanel
 
 var _tabs: TabContainer
 var _sell_list: VBoxContainer
+var _request_list: VBoxContainer
 var _buy_fish_list: VBoxContainer
 var _rod_list: VBoxContainer
 var _bait_list: VBoxContainer
@@ -24,12 +25,14 @@ func _init() -> void:
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(_tabs)
 	_sell_list = _add_tab("물고기 판매")
+	_request_list = _add_tab("오늘의 의뢰")
 	_buy_fish_list = _add_tab("물고기 구매")
 	_rod_list = _add_tab("낚싯대")
 	_bait_list = _add_tab("미끼")
 	_etc_list = _add_tab("기타")
 	GameState.money_changed.connect(func(_m): _refresh_if_open())
 	GameState.inventory_changed.connect(_refresh_if_open)
+	GameState.requests_changed.connect(_refresh_if_open)
 
 
 func _add_tab(tab_name: String) -> VBoxContainer:
@@ -51,6 +54,7 @@ func refresh() -> void:
 		tops.append("%s ×%.2f" % [FishDatabase.get_fish(id).display_name, Economy.market_mult(id)])
 	_market.text = "%d일차 오늘의 고가 어종: %s   (시세는 매일 아침 바뀝니다)" % [GameState.day, ", ".join(tops)]
 	_refresh_sell()
+	_refresh_requests()
 	_refresh_buy_fish()
 	_refresh_rods()
 	_refresh_baits()
@@ -76,9 +80,11 @@ func _refresh_sell() -> void:
 		var trend := "▲" if m > 1.05 else ("▼" if m < 0.95 else "-")
 		var price := Economy.sell_price(e)
 		var b := UIKit.button("판매 %s" % UIKit.money(price), _sell_one.bind(int(e.uid)), 170)
+		var fresh := GameState.freshness(e)
 		_sell_list.add_child(UIKit.row(f.rarity_color(),
 			"%s  [%s]%s" % [f.display_name, f.rarity_name(), "  ★대물 (×3)" if e.trophy else ""],
-			"%.1fcm · %.2fkg · 시세 %s ×%.2f" % [e.length, e.weight, trend, m], [b]))
+			"%.1fcm · %.2fkg · 시세 %s ×%.2f · %s%s" % [e.length, e.weight, trend, m, GameState.freshness_text(e),
+				"  (빨리 파세요!)" if fresh < 0.75 else ""], [b]))
 
 
 func _sell_all() -> void:
@@ -91,6 +97,32 @@ func _sell_one(uid: int) -> void:
 	var got := Economy.sell(uid)
 	GameState.toast.emit("+%s" % UIKit.money(got))
 	SaveManager.save_game()
+
+
+func _refresh_requests() -> void:
+	UIKit.clear(_request_list)
+	var intro := UIKit.label("마을 사람들의 주문이에요. 조건 이상인 물고기를 가져오면 시세보다 훨씬 후하게 쳐 줘요. (매일 아침 새로 들어와요 · 산 물고기는 안 받아요)", 15, UIKit.MUTED)
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	intro.custom_minimum_size.x = 860
+	_request_list.add_child(intro)
+	if GameState.requests.is_empty():
+		_request_list.add_child(UIKit.label("오늘은 의뢰가 없어요.", 16, UIKit.MUTED))
+	for i in GameState.requests.size():
+		var r: Dictionary = GameState.requests[i]
+		var f := FishDatabase.get_fish(r.fish_id)
+		var cand := GameState.request_candidate(r)
+		var b: Button
+		if r.done:
+			b = UIKit.button("완료 ✔", func(): pass, 170)
+			b.disabled = true
+		else:
+			b = UIKit.button("납품 +%s" % UIKit.money(int(r.reward)), GameState.fulfill_request.bind(i), 170)
+			b.disabled = cand.is_empty()
+		var where := ", ".join(FishDatabase.spot_names_for_fish(f.id))
+		var sub := "%.0fcm 이상 · 보상 %s · 출현: %s · %s" % [r.min_length, UIKit.money(int(r.reward)), where, FishData.TIME_NAMES[f.time_of_day]]
+		if not r.done:
+			sub += "\n" + ("가방에 있어요: %.1fcm" % cand.length if not cand.is_empty() else "아직 조건에 맞는 물고기가 없어요.")
+		_request_list.add_child(UIKit.row(f.rarity_color(), "%s 주문%s" % [f.display_name, "  (완료)" if r.done else ""], sub, [b]))
 
 
 func _refresh_buy_fish() -> void:
@@ -121,9 +153,15 @@ func _refresh_rods() -> void:
 			b = UIKit.button("구매 %s" % UIKit.money(rod.price), func(): Economy.buy_rod(rod), 170)
 			b.disabled = GameState.money < rod.price
 		var compare := ""
-		if not owned and cur:
+		var title := "%s  [%s]" % [rod.display_name, rod.tier_name()]
+		if rod.skin_of != "":
+			var base := FishDatabase.get_rod(rod.skin_of)
+			title += "  · 외형 스킨"
+			if base:
+				compare = "\n%s와 성능이 똑같아요. 외형만 다릅니다." % base.display_name
+		elif not owned and cur:
 			compare = "\n현재 대비: 행운 %+.2f / 파워 %+.2f / 줄강도 %+.2f" % [rod.luck - cur.luck, rod.power - cur.power, rod.line_strength - cur.line_strength]
-		_rod_list.add_child(UIKit.row(rod.rod_color, "%s  [%s]" % [rod.display_name, rod.tier_name()],
+		_rod_list.add_child(UIKit.row(rod.rod_color, title,
 			rod.stat_text() + "\n" + rod.description + compare, [b]))
 
 

@@ -23,6 +23,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	var gs = root.get_node("GameState")
 	var save = root.get_node("SaveManager")
+	save.save_path = "user://screenshot_save.json"   # 실제 세이브는 건드리지 않는다
 	save.delete_save()
 	gs.hour = 10.0
 	main = load("res://scenes/main.tscn").instantiate()
@@ -56,10 +57,21 @@ func _run() -> void:
 	await create_timer(0.8).timeout
 	await _shot("4_result.png")
 	main.ui.result.close()
+	# 가방이 꽉 찼을 때의 선택지
+	while not gs.bag_full():
+		gs.add_fish({"fish_id": "piramy", "length": 9.0, "weight": 0.01, "size_ratio": 0.2, "trophy": false})
+	main.ui.result.show_catch({"fish_id": "carp", "length": 104.0, "weight": 11.2, "size_ratio": 0.99, "trophy": true},
+		{"is_new": false, "is_record": true, "prev_max": 88.0, "perfect_hook": true, "fight_time": 23.4}, false)
+	main.ui._set_open(true)
+	await _shot("4b_bag_full.png")
+	main.ui.result._on_release()
+	gs.inventory.clear()
 
 	gs.add_money(20000)
 	main.ui.open_panel(main.ui.shop)
-	main.ui.shop._tabs.current_tab = 2
+	main.ui.shop._tabs.current_tab = 1
+	await _shot("5a_requests.png")
+	main.ui.shop._tabs.current_tab = 3
 	await _shot("5_shop.png")
 	main.ui.shop.close()
 	main.ui.open_panel(main.ui.codex)
@@ -72,4 +84,7 @@ func _run() -> void:
 	await create_timer(1.0).timeout
 	await _shot("7_night_lake.png")
 	save.delete_save()
+	for p in [save.save_path, save.save_path + ".bak"]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 	quit()

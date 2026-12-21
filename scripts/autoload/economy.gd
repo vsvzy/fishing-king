@@ -16,10 +16,10 @@ func _ready() -> void:
 	reroll(1)
 
 
-## 날짜로부터 결정되는 시세 (저장 불필요: 날짜만 같으면 같은 시세)
+## 날짜 + 세이브별 시드로 결정되는 시세 (저장 불필요: 같은 세이브·같은 날이면 같은 시세)
 func reroll(day: int) -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(day * 7919 + MARKET_SEED)
+	rng.seed = hash(day * 7919 + MARKET_SEED + GameState.market_seed * 104729)
 	market.clear()
 	var ids := FishDatabase.fish.keys()
 	ids.sort()
@@ -40,6 +40,7 @@ func sell_price(entry: Dictionary) -> int:
 	var price := f.base_price * size_mult * market_mult(f.id)
 	if entry.trophy:
 		price *= TROPHY_MULT
+	price *= GameState.freshness(entry)
 	return maxi(1, roundi(price))
 
 
@@ -69,12 +70,29 @@ func sell(uid: int) -> int:
 	return p
 
 
+## 가방이 꽉 찼을 때: 방금 잡은 물고기를 가방에 넣지 않고 그 자리에서 판다
+func sell_catch_direct(catch_info: Dictionary) -> int:
+	var p := sell_price(catch_info)
+	GameState.add_money(p)
+	SaveManager.save_game()
+	return p
+
+
+## 가방이 꽉 찼을 때: 가장 싼 물고기를 팔고 방금 잡은 물고기를 넣는다. 판 값 (실패 시 -1)
+func swap_cheapest(catch_info: Dictionary) -> int:
+	var old := GameState.cheapest_swappable()
+	if old.is_empty():
+		return -1
+	var p := sell(int(old.uid))
+	GameState.add_fish(catch_info)
+	SaveManager.save_game()
+	return p
+
+
 ## 대물을 제외한 모든 물고기 판매 (생미끼로 장착한 물고기도 제외)
 func sell_all_non_trophy() -> int:
 	var total := 0
-	var live_uid := -1
-	if GameState.equipped_bait.begins_with("live:"):
-		live_uid = int(GameState.equipped_bait.substr(5))
+	var live_uid := GameState.live_bait_uid()
 	for e in GameState.inventory.duplicate():
 		if not e.trophy and int(e.uid) != live_uid:
 			total += sell(int(e.uid))
